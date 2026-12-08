@@ -30,17 +30,18 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
     <Card>
       <CardHeader
         title="Bakaláři"
-        description="Stálý rozvrh obou skupin, aktuální rozvrh (tento a další tři týdny, ostatní při otevření v kalendáři) a domácí úkoly se přebírají z Bakalářů nejvýš jednou za 20 minut. Ruční změny ve WeilHubu mají přednost; výchozí rozvrh se ale přepisuje podle Bakalářů."
+        description="Stálý rozvrh obou skupin, aktuální rozvrh (tento a další tři týdny) a domácí úkoly se přebírají z Bakalářů. Školní server odmítá dotazy z Vercelu, proto synchronizaci spouští skript na počítači (složka bakalari-pc v repozitáři). Ruční změny ve WeilHubu mají přednost; výchozí rozvrh se ale přepisuje podle Bakalářů."
       />
       <CardBody className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {(["S1", "S2"] as const).map((g) => (
-            <Badge key={g} tone={status.accounts.includes(g) ? "mint" : "slate"}>
-              Účet {g}: {status.accounts.includes(g) ? "nastaven" : "chybí"}
-            </Badge>
-          ))}
-          {!status.hasSecretKey && <Badge tone="red">Chybí SUPABASE_SECRET_KEY</Badge>}
-        </div>
+        {ready && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {(["S1", "S2"] as const).map((g) => (
+              <Badge key={g} tone={status.accounts.includes(g) ? "mint" : "slate"}>
+                Účet {g}: {status.accounts.includes(g) ? "nastaven" : "chybí"}
+              </Badge>
+            ))}
+          </div>
+        )}
 
         <div className="rounded-2xl bg-bg px-4 py-3 text-sm">
           {status.finishedAt ? (
@@ -71,14 +72,11 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
           />
         </label>
 
-        <Button variant="secondary" size="sm" disabled={!ready || sync.pending} onClick={() => void sync.run(() => syncBakalariNow())}>
-          <RefreshCw className={sync.pending ? "animate-spin" : undefined} />
-          {sync.pending ? "Načítám z Bakalářů…" : "Synchronizovat teď"}
-        </Button>
-        {!ready && (
-          <p className="text-sm text-muted">
-            Přihlašovací údaje se zadávají ve Vercelu (Settings → Environment Variables): BAKALARI_S1_USERNAME, BAKALARI_S1_PASSWORD a totéž pro S2.
-          </p>
+        {ready && (
+          <Button variant="secondary" size="sm" disabled={sync.pending} onClick={() => void sync.run(() => syncBakalariNow())}>
+            <RefreshCw className={sync.pending ? "animate-spin" : undefined} />
+            {sync.pending ? "Načítám z Bakalářů…" : "Synchronizovat teď"}
+          </Button>
         )}
       </CardBody>
     </Card>
