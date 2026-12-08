@@ -103,27 +103,22 @@ async function get<T>(token: string, path: string, group: StudyGroup): Promise<T
 
 /** Při chybě serveru zjistí, které části API Bakalářů fungují (bez citlivých údajů). */
 async function diagnose(token: string) {
-  const probes: [string, string, boolean][] = [
-    ["verze", "/api", false],
-    ["uživatel", "/api/3/user", true],
-    ["rozvrh bez data", "/api/3/timetable/actual", true],
-    ["úkoly", "/api/3/homeworks", true],
+  // /api funguje v prohlížeči (XML) – zkusí se, co přesně serveru vadí
+  const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  const probes: [string, string, Record<string, string>][] = [
+    ["api json", "/api", { Accept: "application/json" }],
+    ["api xml", "/api", { Accept: "application/xml" }],
+    ["api bez hlavičky", "/api", {}],
+    ["api prohlížeč", "/api", { "User-Agent": ua, Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" }],
+    ["uživatel json", "/api/3/user", { Authorization: `Bearer ${token}`, Accept: "application/json" }],
+    ["uživatel xml", "/api/3/user", { Authorization: `Bearer ${token}`, Accept: "application/xml" }],
+    ["uživatel prohlížeč", "/api/3/user", { Authorization: `Bearer ${token}`, "User-Agent": ua }],
   ];
   const out: string[] = [];
-  for (const [label, path, auth] of probes) {
+  for (const [label, path, headers] of probes) {
     try {
-      const res = await fetch(`${BAKALARI_URL}${path}`, {
-        headers: auth ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      });
-      let extra = "";
-      if (label === "verze" && res.ok) {
-        const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-        const v = Array.isArray(json) ? (json[0] as Record<string, unknown>) : json;
-        extra = v ? ` ${String(v.ApiVersion ?? "")} ${String(v.ApplicationVersion ?? "")}`.trimEnd() : "";
-      }
-      out.push(`${label} ${res.status}${extra}`);
+      const res = await fetch(`${BAKALARI_URL}${path}`, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      out.push(`${label} ${res.status}`);
     } catch {
       out.push(`${label} nedostupné`);
     }
