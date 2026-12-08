@@ -5,10 +5,10 @@ import { PageHeader } from "@/components/ui/misc";
 import { TimetableGrid, TimetableLegend } from "@/components/timetable/timetable-grid";
 import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-nav";
 import { GroupPicker } from "@/components/portal/group-picker";
-import { requireUser } from "@/lib/auth";
+import { isStaffRole, requireUser } from "@/lib/auth";
 import { bakalariConfigured, ensureBakalariWeek, scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { getSettings } from "@/lib/data/portal";
-import { getLessonNotes, getPermanentWeek, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
+import { bakalariRecentlySynced, getLessonNotes, getPermanentWeek, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { isSpan, isSplit, parseGroupView, type Cell, type GroupView } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
@@ -81,13 +81,14 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
     kalendar: `/rozvrh?tyden=${section === "kalendar" ? monday : shiftDate(currentMonday, 14)}&${g}`,
   };
   const settings = await getSettings();
+  const fromBakalari = bakalariConfigured() || (await bakalariRecentlySynced());
   const footer = (
     <div className="mt-5 space-y-3">
       <TimetableLegend />
       <p className="flex items-start gap-2 text-sm text-muted">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {bakalariConfigured()
-          ? "Rozvrh se přebírá z Bakalářů (tento a další tři týdny zhruba každých 20 minut, ostatní týdny při otevření). Ruční úpravy ve WeilHubu mají přednost. Oficiální změny vždy ověř ve škole."
+        {fromBakalari
+          ? "Rozvrh se přebírá z Bakalářů (tento a další tři týdny se pravidelně aktualizují). Ruční úpravy ve WeilHubu mají přednost. Oficiální změny vždy ověř ve škole."
           : "Rozvrh spravují studenti ručně – nejde o živá data ze systému Bakaláři. Oficiální změny vždy ověř ve škole."}
       </p>
     </div>
@@ -193,7 +194,7 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
       {!myGroup && <GroupPicker className="mb-4" text="Rozvrh se ti pak otevře rovnou pro tvou skupinu. Ostatní skupinu i celý rozvrh uvidíš přepínačem výše." />}
 
       {hasAnySlots ? (
-        <TimetableGrid week={week} marks={marks} notes={notes} />
+        <TimetableGrid week={week} marks={marks} notes={notes} canAdd={isStaffRole(user.profile.role)} />
       ) : (
         <p className="rounded-card border border-line bg-card px-6 py-12 text-center text-muted">
           Rozvrh zatím nebyl vyplněn. Správce ho může nastavit v administraci.

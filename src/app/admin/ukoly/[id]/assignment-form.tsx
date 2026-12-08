@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
+import type { LessonPrefill } from "@/lib/lesson-prefill";
 import { Save, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export function AssignmentForm({
   materials,
   allowedTypes,
   maxMb,
+  prefill = null,
 }: {
+  prefill?: LessonPrefill | null;
   assignment: (Assignment & { files: AssignmentFile[]; materials: { material_id: string }[] }) | null;
   subjects: { id: string; name: string; has_groups: boolean }[];
   materials: MaterialOption[];
@@ -48,12 +51,12 @@ export function AssignmentForm({
   const { register, handleSubmit, control, formState, setError, watch, getValues, trigger, reset } = useForm<Values>({
     defaultValues: {
       title: assignment?.title ?? "",
-      subject_id: assignment?.subject_id ?? "",
+      subject_id: assignment?.subject_id ?? prefill?.subject_id ?? "",
       instructions: assignment?.instructions ?? "",
       assigned_on: assignment?.assigned_on ?? todayIso(),
-      due_date: assignment?.due_date ?? "",
+      due_date: assignment?.due_date ?? prefill?.date ?? "",
       due_time: assignment?.due_time?.slice(0, 5) ?? "",
-      study_group: assignment?.study_group ?? "",
+      study_group: assignment?.study_group ?? prefill?.study_group ?? "",
       material_ids: assignment?.materials.map((m) => m.material_id) ?? [],
     },
   });

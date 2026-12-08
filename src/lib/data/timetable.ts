@@ -172,3 +172,11 @@ export async function getPermanentWeek(cycleWeek: string | null, group: GroupVie
   });
   return { week, cycle, letter, hasAnySlots: (slots.data ?? []).length > 0 };
 }
+
+/** Přebírá se rozvrh z Bakalářů? (poslední týden synchronizovaný v posledních 3 dnech – z webu i z počítače) */
+export async function bakalariRecentlySynced(): Promise<boolean> {
+  const supabase = await createClient();
+  const since = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+  const { count } = await supabase.from("bakalari_weeks").select("week_start", { count: "exact", head: true }).gte("synced_at", since);
+  return (count ?? 0) > 0;
+}

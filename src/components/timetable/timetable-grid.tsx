@@ -74,6 +74,19 @@ export interface DetailTarget {
   marks?: TimetableMark[];
   /** Zápis z hodiny – co se dělalo, případně odkaz na zápis */
   lessonNote?: LessonNote | null;
+  /** Odkazy pro správce: přidat úkol / test na tuto hodinu */
+  add?: { assignment: string; exam: string };
+}
+
+/** Odkazy do administrace s předvyplněným předmětem, datem a skupinou hodiny. */
+function addLinks(cell: Cell, row: DayRow, week: TimetableWeek) {
+  const start = week.lessons.find((l) => l.lesson_number === cell.lesson)?.start_time;
+  const q = new URLSearchParams({ predmet: cell.code, nazev: cell.name, datum: row.date, zpet: `/rozvrh?tyden=${week.monday}` });
+  if (cell.group !== "all") q.set("skupina", cell.group);
+  const exam = new URLSearchParams(q);
+  exam.set("novy", "1");
+  if (start) exam.set("cas", formatTime(start));
+  return { assignment: `/admin/ukoly/novy?${q}`, exam: `/admin/testy?${exam}` };
 }
 
 export function cellDetail(cell: Cell, row: DayRow, week: TimetableWeek, endLesson?: number): DetailTarget {
@@ -187,6 +200,22 @@ export function TimetableDetail({ target, onClose }: { target: DetailTarget | nu
                   ))}
                 </ul>
               )}
+              {target.add && (
+                <div className="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-6 sm:mt-4">
+                  <Link
+                    href={target.add.assignment}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg"
+                  >
+                    <Plus className="size-4" aria-hidden /> Přidat úkol na tuto hodinu
+                  </Link>
+                  <Link
+                    href={target.add.exam}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg"
+                  >
+                    <Plus className="size-4" aria-hidden /> Přidat test
+                  </Link>
+                </div>
+              )}
               {target.note && (
                 <p
                   className={cn(
@@ -215,8 +244,11 @@ export function TimetableGrid({
   marks = [],
   notes = [],
   undated = false,
+  canAdd = false,
 }: {
   week: TimetableWeek;
+  /** Správce: v detailu hodiny tlačítka „Přidat úkol / test“ */
+  canAdd?: boolean;
   /** Stálý rozvrh – dny bez data, bez zvýraznění dneška */
   undated?: boolean;
   /** Testy a úkoly – odznaky T / U u první hodiny předmětu v daný den */
@@ -239,7 +271,8 @@ export function TimetableGrid({
     if (cell.status === "empty") return;
     const detail = cellDetail(cell, row, week, span?.endLesson);
     if (undated) detail.dayLabel = detail.dayLabel.replace(` ${formatDate(row.date)}`, "");
-    setDetail({ ...detail, marks: marksFor(row, cell), lessonNote: noteFor(notes, row.date, cell) });
+    const lesson = canAdd && !undated && cell.code && cell.status !== "event" && cell.status !== "cancelled";
+    setDetail({ ...detail, marks: marksFor(row, cell), lessonNote: noteFor(notes, row.date, cell), add: lesson ? addLinks(cell, row, week) : undefined });
   }
 
   /** `half` = polovina rozdělené buňky (jedna skupina) */

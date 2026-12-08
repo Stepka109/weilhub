@@ -16,6 +16,7 @@ import { StudyGroupField } from "@/components/admin/study-group-field";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { deleteRow, saveExam, setStatus } from "@/lib/actions/admin/content";
 import { useAction } from "@/lib/use-action";
+import type { LessonPrefill } from "@/lib/lesson-prefill";
 import { formatDate, formatTime, todayIso } from "@/lib/dates";
 import type { Exam, PublicationStatus, SubjectRef } from "@/lib/types";
 
@@ -39,7 +40,9 @@ function ExamDialog({
   onOpenChange,
   subjects,
   materials,
+  prefill = null,
 }: {
+  prefill?: LessonPrefill | null;
   exam: Row | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -50,12 +53,12 @@ function ExamDialog({
   const { register, handleSubmit, control, formState, setError, watch } = useForm<Values>({
     values: {
       title: exam?.title ?? "",
-      subject_id: exam?.subject_id ?? "",
-      exam_date: exam?.exam_date ?? "",
-      exam_time: exam?.exam_time?.slice(0, 5) ?? "",
+      subject_id: exam?.subject_id ?? prefill?.subject_id ?? "",
+      exam_date: exam?.exam_date ?? prefill?.date ?? "",
+      exam_time: exam?.exam_time?.slice(0, 5) ?? prefill?.time ?? "",
       scope: exam?.scope ?? "",
       notes: exam?.notes ?? "",
-      study_group: exam?.study_group ?? "",
+      study_group: exam?.study_group ?? prefill?.study_group ?? "",
       status: exam?.status ?? "published",
       material_ids: exam?.materials.map((m) => m.material_id) ?? [],
     },
@@ -131,7 +134,10 @@ export function ExamsManager({
   subjects,
   materials,
   openNew,
+  prefill = null,
 }: {
+  /** Předvyplnění z hodiny v rozvrhu (jen pro první nový test) */
+  prefill?: LessonPrefill | null;
   exams: Row[];
   subjects: { id: string; name: string; has_groups: boolean }[];
   materials: MaterialOption[];
@@ -141,6 +147,7 @@ export function ExamsManager({
   const [confirmDialog, ask] = useConfirm();
   const [dialog, setDialog] = React.useState<{ open: boolean; exam: Row | null }>({ open: openNew, exam: null });
   const [showPast, setShowPast] = React.useState(false);
+  const [fromLesson, setFromLesson] = React.useState(openNew ? prefill : null);
   const today = todayIso();
   const rows = exams.filter((x) => (showPast ? x.exam_date < today : x.exam_date >= today));
   if (!showPast) rows.sort((a, b) => a.exam_date.localeCompare(b.exam_date));
@@ -213,9 +220,13 @@ export function ExamsManager({
       <ExamDialog
         exam={dialog.exam}
         open={dialog.open}
-        onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))}
+        onOpenChange={(o) => {
+          setDialog((d) => ({ ...d, open: o }));
+          if (!o) setFromLesson(null);
+        }}
         subjects={subjects}
         materials={materials}
+        prefill={dialog.exam ? null : fromLesson}
       />
     </>
   );
