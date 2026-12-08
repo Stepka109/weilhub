@@ -95,9 +95,40 @@ async function get<T>(token: string, path: string, group: StudyGroup): Promise<T
   }
   if (!res!.ok) {
     const detail = await errorDetail(res!);
-    throw new BakalariError(`Bakaláři odpověděli chybou ${res!.status} (${path.split("?")[0]}, ${group})${detail ? `: ${detail}` : "."}`);
+    const probe = res!.status >= 500 ? await diagnose(token) : "";
+    throw new BakalariError(`Bakaláři odpověděli chybou ${res!.status} (${path.split("?")[0]}, ${group})${detail ? `: ${detail}` : "."}${probe ? ` [${probe}]` : ""}`);
   }
   return (await res!.json()) as T;
+}
+
+/** Při chybě serveru zjistí, které části API Bakalářů fungují (bez citlivých údajů). */
+async function diagnose(token: string) {
+  const probes: [string, string, boolean][] = [
+    ["verze", "/api", false],
+    ["uživatel", "/api/3/user", true],
+    ["rozvrh bez data", "/api/3/timetable/actual", true],
+    ["úkoly", "/api/3/homeworks", true],
+  ];
+  const out: string[] = [];
+  for (const [label, path, auth] of probes) {
+    try {
+      const res = await fetch(`${BAKALARI_URL}${path}`, {
+        headers: auth ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      let extra = "";
+      if (label === "verze" && res.ok) {
+        const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        const v = Array.isArray(json) ? (json[0] as Record<string, unknown>) : json;
+        extra = v ? ` ${String(v.ApiVersion ?? "")} ${String(v.ApplicationVersion ?? "")}`.trimEnd() : "";
+      }
+      out.push(`${label} ${res.status}${extra}`);
+    } catch {
+      out.push(`${label} nedostupné`);
+    }
+  }
+  return out.join(", ");
 }
 
 /** Krátký výtah z chybové odpovědi Bakalářů (pro diagnostiku). */
