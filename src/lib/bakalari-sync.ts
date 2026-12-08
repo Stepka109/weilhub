@@ -95,11 +95,14 @@ async function get<T>(token: string, path: string, group: StudyGroup): Promise<T
   }
   if (!res!.ok) {
     const detail = await errorDetail(res!);
-    const probe = res!.status >= 500 ? await diagnose(token) : "";
+    const probe = res!.status >= 500 && !probed ? await diagnose(token) : "";
+    if (res!.status >= 500) probed = true;
     throw new BakalariError(`Bakaláři odpověděli chybou ${res!.status} (${path.split("?")[0]}, ${group})${detail ? `: ${detail}` : "."}${probe ? ` [${probe}]` : ""}`);
   }
   return (await res!.json()) as T;
 }
+
+let probed = false;
 
 /** Při chybě serveru zjistí, které části API Bakalářů fungují (bez citlivých údajů). */
 async function diagnose(token: string) {
@@ -264,41 +267,57 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
   const { data: subjects, error: subjectsError } = await db.from("subjects").select("id, name, abbreviation, has_groups").eq("is_archived", false);
   if (subjectsError) throw subjectsError;
 
-  // Stažení z Bakalářů – když selže kterýkoli účet, nic se nemění
+  // Stažení z Bakalářů – každý účet zvlášť, ať je vidět, který funguje
   const weekData: WeekData = {};
   const permanent: Partial<Record<StudyGroup, ParsedPermanent>> = {};
   const homeworkBy: Partial<Record<StudyGroup, BakHomework[]>> = {};
   let permanentFailed = false;
-  // Když rozvrh nejde stáhnout, úkoly se načtou i tak a rozvrh zůstane, jak byl
-  let timetableError: string | null = null;
+  const problems: string[] = [];
+  let timetableOk = true;
+  let homeworkOk = true;
+  probed = false;
   for (const account of list) {
-    const token = await login(account);
-    if (!timetableError) {
-      try {
-        weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
-      } catch (e) {
-        if (!(e instanceof BakalariError)) throw e;
-        timetableError = e.message;
-      }
+    const fail = (e: unknown) => {
+      if (!(e instanceof BakalariError)) throw e;
+      problems.push(e.message);
+    };
+    let token: string;
+    try {
+      token = await login(account);
+    } catch (e) {
+      fail(e);
+      timetableOk = homeworkOk = false;
+      continue;
+    }
+    try {
+      weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
+    } catch (e) {
+      fail(e);
+      timetableOk = false;
     }
     // Stálý rozvrh některé Bakaláře nevydají (chyba 500) – pak se složí z aktuálních týdnů
-    if (!timetableError) try {
-      permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
-    } catch (e) {
-      if (!(e instanceof BakalariError)) throw e;
-      permanentFailed = true;
+    if (weekData[account.group]) {
+      try {
+        permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
+      } catch (e) {
+        if (!(e instanceof BakalariError)) throw e;
+        permanentFailed = true;
+      }
     }
-    const hw = await get<{ Homeworks?: BakHomework[] }>(token, `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`, account.group);
-    homeworkBy[account.group] = hw.Homeworks ?? [];
+    try {
+      const hw = await get<{ Homeworks?: BakHomework[] }>(token, `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`, account.group);
+      homeworkBy[account.group] = hw.Homeworks ?? [];
+    } catch (e) {
+      fail(e);
+      homeworkOk = false;
+    }
   }
+  const okGroups = list.filter((a) => weekData[a.group] && homeworkBy[a.group]).map((a) => a.group);
+  const summary = list.map((a) => `${a.group}: ${okGroups.includes(a.group) ? "v pořádku" : "chyba"}`).join(", ");
 
-  if (timetableError) {
-    const ignoredHw = await loadIgnored(db);
-    const homework = buildHomeworks({ accounts: homeworkBy, subjects: subjects ?? [], from: today });
-    const hw = await applyHomework(db, homework.rows.filter((r) => !ignoredHw.has(`assignment:${r.bakalari_id}`)), ctx.autopublish);
-    throw new BakalariError(
-      `${timetableError} Rozvrh zůstal beze změny, úkoly se načetly (nové ${hw.inserted}, upravené ${hw.updated}, propojené ${hw.linked}).`,
-    );
+  // Bez dat od všech účtů se nic nemění (jinak by se špatně rozdělily skupiny)
+  if (!timetableOk || !homeworkOk) {
+    throw new BakalariError(`${summary}. ${problems.join(" | ")} Nic se nezměnilo.`);
   }
 
   // 1) Stálý rozvrh z Bakalářů = výchozí rozvrh WeilHubu (i střídání týdnů)
