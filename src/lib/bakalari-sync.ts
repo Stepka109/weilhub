@@ -274,11 +274,20 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
   const permanent: Partial<Record<StudyGroup, ParsedPermanent>> = {};
   const homeworkBy: Partial<Record<StudyGroup, BakHomework[]>> = {};
   let permanentFailed = false;
+  // Když rozvrh nejde stáhnout, úkoly se načtou i tak a rozvrh zůstane, jak byl
+  let timetableError: string | null = null;
   for (const account of list) {
     const token = await login(account);
-    weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
+    if (!timetableError) {
+      try {
+        weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
+      } catch (e) {
+        if (!(e instanceof BakalariError)) throw e;
+        timetableError = e.message;
+      }
+    }
     // Stálý rozvrh některé Bakaláře nevydají (chyba 500) – pak se složí z aktuálních týdnů
-    try {
+    if (!timetableError) try {
       permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
     } catch (e) {
       if (!(e instanceof BakalariError)) throw e;
@@ -286,6 +295,15 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
     }
     const hw = await get<{ Homeworks?: BakHomework[] }>(token, `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`, account.group);
     homeworkBy[account.group] = hw.Homeworks ?? [];
+  }
+
+  if (timetableError) {
+    const ignoredHw = await loadIgnored(db);
+    const homework = buildHomeworks({ accounts: homeworkBy, subjects: subjects ?? [], from: today });
+    const hw = await applyHomework(db, homework.rows.filter((r) => !ignoredHw.has(`assignment:${r.bakalari_id}`)), ctx.autopublish);
+    throw new BakalariError(
+      `${timetableError} Rozvrh zůstal beze změny, úkoly se načetly (nové ${hw.inserted}, upravené ${hw.updated}, propojené ${hw.linked}).`,
+    );
   }
 
   // 1) Stálý rozvrh z Bakalářů = výchozí rozvrh WeilHubu (i střídání týdnů)
