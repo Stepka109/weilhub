@@ -630,4 +630,27 @@ describe("Bakaláři", () => {
       db.query("insert into public.assignments (subject_id, title, due_date, bakalari_id) values ($1, 'B', '2027-01-10', 'BAK-1')", [SUBJECT]),
     ).rejects.toThrow(/duplicate key/);
   });
+
+  it("ručně smazaný záznam z Bakalářů se zapamatuje, smazání synchronizací ne", async () => {
+    await asSuperuser(db);
+    await db.query(
+      "insert into public.timetable_overrides (week_start, day_of_week, lesson_number, kind, source, study_group) values ('2026-12-14', 2, 3, 'cancelled', 'bakalari', 'S1'), ('2026-12-14', 2, 4, 'cancelled', 'bakalari', 'all')",
+    );
+    await db.query("insert into public.assignments (subject_id, title, due_date, bakalari_id) values ($1, 'C', '2027-01-11', 'BAK-2')", [SUBJECT]);
+    // Synchronizace (bez přihlášeného uživatele) maže bez zapamatování
+    await db.query("delete from public.timetable_overrides where week_start = '2026-12-14' and lesson_number = 4");
+    expect(await count("select 1 from public.bakalari_ignored")).toBe(0);
+
+    await asUser(db, editorId);
+    await db.query("delete from public.timetable_overrides where week_start = '2026-12-14' and lesson_number = 3");
+    await db.query("delete from public.assignments where bakalari_id = 'BAK-2'");
+    await db.query("delete from public.timetable_overrides where week_start = '2026-12-07' and lesson_number = 1");
+    const res = await db.query<{ kind: string; key: string }>("select kind, key from public.bakalari_ignored order by kind");
+    expect(res.rows).toEqual([
+      { kind: "assignment", key: "BAK-2" },
+      { kind: "override", key: "2026-12-14|2|3|S1" },
+    ]);
+    await asUser(db, studentId);
+    expect(await count("select 1 from public.bakalari_ignored")).toBe(0);
+  });
 });

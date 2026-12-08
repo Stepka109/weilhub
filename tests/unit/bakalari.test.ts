@@ -195,6 +195,6 @@ describe("Bakaláři – domácí úkoly", () => {
       expect.objectContaining({ bakalari_id: "A1", subject_id: "mat", due_date: "2026-12-10", due_time: null, study_group: null, title: "Pracovní list" }),
       expect.objectContaining({ bakalari_id: "A2", subject_id: "ang", due_date: "2026-12-11", due_time: "08:00", study_group: "S1" }),
     ]);
-    expect(res.rows[0].instructions).toBe("Pracovní list\nstr. 12–13\n\nZadal(a): Marcel Jílek\nPřílohy najdeš v Bakalářích: list.pdf");
+    expect(res.rows[0].instructions).toBe("str. 12–13\n\nZadal(a): Marcel Jílek\nPřílohy najdeš v Bakalářích: list.pdf");
   });
 });

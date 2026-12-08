@@ -5,7 +5,7 @@ import { TimetableGrid, TimetableLegend } from "@/components/timetable/timetable
 import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-nav";
 import { GroupPicker } from "@/components/portal/group-picker";
 import { requireUser } from "@/lib/auth";
-import { scheduleBakalariSync } from "@/lib/bakalari-sync";
+import { bakalariConfigured, scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { getSettings } from "@/lib/data/portal";
 import { getLessonNotes, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
@@ -77,7 +77,9 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
         <TimetableLegend />
         <p className="flex items-start gap-2 text-sm text-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Rozvrh spravují studenti ručně – nejde o živá data ze systému Bakaláři. Oficiální změny vždy ověř ve škole.
+          {bakalariConfigured()
+            ? "Změny (odpadlé hodiny, suplování, akce) se načítají z Bakalářů zhruba každých 20 minut a doplňují ručně. Oficiální změny vždy ověř ve škole."
+            : "Rozvrh spravují studenti ručně – nejde o živá data ze systému Bakaláři. Oficiální změny vždy ověř ve škole."}
         </p>
       </div>
     </>

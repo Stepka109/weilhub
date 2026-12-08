@@ -196,13 +196,21 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
     homeworkBy[account.group] = hw.Homeworks ?? [];
   }
 
-  const overrides = buildOverrides({ accounts: lessonsBy, slots, config, catalog: catalogRes.data ?? [] });
+  // Co někdo ručně smazal, se už nevrací (ruční zásah má přednost)
+  const ignored = await loadIgnored(db);
+  const overrides = buildOverrides({ accounts: lessonsBy, slots, config, catalog: catalogRes.data ?? [] }).filter(
+    (r) => !ignored.has(`override:${keyOf(r)}`),
+  );
   const ov = await applyOverrides(db, weeks, overrides);
-  const dayRows = mergeDays(days).filter((d) => d.date >= weeks[0] && d.date <= shiftDate(weeks[1], 4));
+  const dayRows = mergeDays(days).filter((d) => d.date >= weeks[0] && d.date <= shiftDate(weeks[1], 4) && !ignored.has(`day:${d.date}`));
   await applyDays(db, weeks[0], shiftDate(weeks[1], 4), dayRows);
 
   const homework = buildHomeworks({ accounts: homeworkBy, subjects: subjectsRes.data ?? [], from: today });
-  const hw = await applyHomework(db, homework.rows, s.bakalari_autopublish !== false);
+  const hw = await applyHomework(
+    db,
+    homework.rows.filter((r) => !ignored.has(`assignment:${r.bakalari_id}`)),
+    s.bakalari_autopublish !== false,
+  );
 
   if (!firstRun) {
     let budget = MAX_PUSH;
@@ -231,6 +239,14 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
 }
 
 /* ---------------------------------------------------- změny rozvrhu */
+
+/** Klíče záznamů, které někdo ručně smazal („override:…“, „day:…“, „assignment:…“). */
+async function loadIgnored(db: SupabaseClient): Promise<Set<string>> {
+  const { data, error } = await db.from("bakalari_ignored").select("kind, key");
+  // Bez migrace 16 se nic nevynechává
+  if (error) return new Set();
+  return new Set((data ?? []).map((r: { kind: string; key: string }) => `${r.kind}:${r.key}`));
+}
 
 const FIELDS = ["kind", "subject_code", "subject_name", "title", "teacher", "room", "note"] as const;
 type ExistingOverride = OverrideRow & { id: string; source: string; updated_by: string | null };

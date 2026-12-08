@@ -371,12 +371,16 @@ export function buildHomeworks(input: {
     if (teacher) extra.push(`Zadal(a): ${teacher}`);
     const files = (hw.Attachments ?? []).map((a) => clean(a.Name)).filter(Boolean);
     if (files.length) extra.push(`Přílohy najdeš v Bakalářích: ${files.join(", ")}`);
-    const instructions = [content, extra.join("\n")].filter(Boolean).join("\n\n").slice(0, 10000);
+    // První řádek je název – v zadání se neopakuje (pokud nebyl zkrácený)
+    const title = homeworkTitle(content);
+    const lines = content.split("\n");
+    const body = clean(lines[0]) === title ? lines.slice(1).join("\n").trim() : content;
+    const instructions = [body, extra.join("\n")].filter(Boolean).join("\n\n").slice(0, 10000);
     const start = bakDate(hw.DateStart) ?? due;
     rows.push({
       bakalari_id: id.slice(0, 100),
       subject_id: subject.id,
-      title: homeworkTitle(content),
+      title,
       instructions,
       assigned_on: start <= due ? start : due,
       due_date: due,
