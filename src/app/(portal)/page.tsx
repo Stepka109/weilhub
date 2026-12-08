@@ -16,6 +16,7 @@ import { AnimatedIcon } from "@/components/icons/animated-icon";
 import { DueBadge, MaterialRow, SubjectBadge, SubjectIcon } from "@/components/portal/shared";
 import { CompletionToggle } from "@/components/portal/toggles";
 import { requireUser } from "@/lib/auth";
+import { scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { getAnnouncements, getPolls, getUpcomingEvents, getAssignments, getExams, getMaterials, getSettings } from "@/lib/data/portal";
 import { dueInfo, formatDate, formatDue, formatTime, greetingDate, nowMinutes, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
@@ -41,6 +42,8 @@ const QUICK = [
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  // Změny rozvrhu a úkoly z Bakalářů (po odeslání stránky, nejvýš jednou za 20 min)
+  scheduleBakalariSync();
   const today = todayIso();
   const group = user.profile.preferences?.studyGroup ?? null;
   const [assignments, exams, materials, announcements, settings, upcoming, timetable, polls, canteen] = await Promise.all([

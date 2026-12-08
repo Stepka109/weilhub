@@ -5,6 +5,7 @@ import { TimetableGrid, TimetableLegend } from "@/components/timetable/timetable
 import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-nav";
 import { GroupPicker } from "@/components/portal/group-picker";
 import { requireUser } from "@/lib/auth";
+import { scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { getSettings } from "@/lib/data/portal";
 import { getLessonNotes, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
@@ -16,6 +17,8 @@ export const metadata = { title: "Rozvrh" };
 
 export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh">) {
   const [sp, user] = await Promise.all([searchParams, requireUser()]);
+  // Změny rozvrhu a úkoly z Bakalářů (po odeslání stránky, nejvýš jednou za 20 min)
+  scheduleBakalariSync();
   const myGroup = user.profile.preferences?.studyGroup ?? null;
   // Výchozí zobrazení = vlastní skupina; bez ní rozvrh obou skupin
   const view = parseGroupView(sp.skupina) ?? myGroup ?? "both";

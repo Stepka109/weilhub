@@ -45,6 +45,8 @@ export interface AppSettings {
   timetable_reference_week: string;
   timetable_visible_from: string;
   timetable_visible_to: string;
+  /** Úkoly z Bakalářů zveřejňovat hned (jinak koncept) */
+  bakalari_autopublish?: boolean;
   updated_at: string;
 }
 

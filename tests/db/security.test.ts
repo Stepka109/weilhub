@@ -584,3 +584,50 @@ describe("poznámkový blok", () => {
     expect((await db.query<{ ok: boolean }>("select public.can_read_note_file($1) as ok", [path("11111111-1111-4111-8111-111111111111")])).rows[0].ok).toBe(false);
   });
 });
+
+describe("Bakaláři", () => {
+  it("stav synchronizace čte jen redakce, měnit ho smí jen server", async () => {
+    const tryUpdate = async () => {
+      try {
+        return (await db.query("update public.bakalari_sync set ok = true")).affectedRows ?? 0;
+      } catch {
+        return 0;
+      }
+    };
+    await asUser(db, studentId);
+    expect(await count("select 1 from public.bakalari_sync")).toBe(0);
+    expect(await tryUpdate()).toBe(0);
+    await asUser(db, editorId);
+    expect(await count("select 1 from public.bakalari_sync")).toBe(1);
+    expect(await tryUpdate()).toBe(0);
+    await asSuperuser(db);
+    expect(await count("select 1 from public.bakalari_sync where ok is null")).toBe(1);
+  });
+
+  it("push upozornění smí odeslat servisní role, student ne", async () => {
+    await asSuperuser(db);
+    await db.exec("select set_config('request.jwt.claims', '{\"role\":\"service_role\"}', false); set role service_role;");
+    expect(await count("select * from public.push_targets('tests')")).toBeGreaterThan(0);
+    await db.exec("reset role; select set_config('request.jwt.claims', '', false);");
+    await asUser(db, studentId);
+    await expect(db.query("select * from public.push_targets('tests')")).rejects.toThrow(/oprávnění/);
+  });
+
+  it("záznamy rozvrhu mají zdroj, úkol z Bakalářů je jedinečný", async () => {
+    await asUser(db, editorId);
+    const ov = await db.query<{ source: string }>(
+      "insert into public.timetable_overrides (week_start, day_of_week, lesson_number, kind) values ('2026-12-07', 1, 1, 'cancelled') returning source",
+    );
+    expect(ov.rows[0].source).toBe("manual");
+    await expect(
+      db.query("insert into public.timetable_overrides (week_start, day_of_week, lesson_number, kind, source) values ('2026-12-07', 1, 2, 'cancelled', 'jinde')"),
+    ).rejects.toThrow(/check constraint/);
+    await db.query(
+      "insert into public.assignments (subject_id, title, due_date, bakalari_id) values ($1, 'A', '2027-01-10', 'BAK-1')",
+      [SUBJECT],
+    );
+    await expect(
+      db.query("insert into public.assignments (subject_id, title, due_date, bakalari_id) values ($1, 'B', '2027-01-10', 'BAK-1')", [SUBJECT]),
+    ).rejects.toThrow(/duplicate key/);
+  });
+});

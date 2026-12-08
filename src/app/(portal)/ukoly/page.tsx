@@ -8,6 +8,7 @@ import { AssignmentDialog } from "@/components/portal/assignment-dialog";
 import { DueBar } from "@/components/portal/due-bar";
 import { SubjectSelectFilter } from "@/components/portal/subject-select-filter";
 import { requireUser } from "@/lib/auth";
+import { scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { getAssignments, getSubjects } from "@/lib/data/portal";
 import { dueInfo, formatDate, formatDue } from "@/lib/dates";
@@ -25,6 +26,8 @@ const FILTERS = [
 
 export default async function AssignmentsPage({ searchParams }: PageProps<"/ukoly">) {
   const [sp, user, subjects] = await Promise.all([searchParams, requireUser(), getSubjects()]);
+  // Změny rozvrhu a úkoly z Bakalářů (po odeslání stránky, nejvýš jednou za 20 min)
+  scheduleBakalariSync();
   // „nesplnene“ = dřívější adresa výchozího přehledu
   const filter = FILTERS.find((f) => f.key === sp.filtr)?.key ?? "";
   const subject = subjects.find((s) => s.slug === sp.predmet);
