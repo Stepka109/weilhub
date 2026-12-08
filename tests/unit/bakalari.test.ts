@@ -6,7 +6,11 @@ import {
   buildOverrides,
   homeworkTitle,
   mergeDays,
+  buildBaseSlots,
+  diffWithBase,
+  parsePermanent,
   parseTimetable,
+  sameTeacher,
   syncWeeks,
   type BakTimetable,
 } from "@/lib/bakalari";
@@ -73,9 +77,15 @@ describe("Bakaláři – pomocné funkce", () => {
     expect(bakTime("2026-12-07T00:00:00+01:00")).toBeNull();
   });
 
-  it("synchronizuje tento a příští týden, o víkendu příští a přespříští", () => {
-    expect(syncWeeks("2026-12-08")).toEqual(["2026-12-07", "2026-12-14"]);
-    expect(syncWeeks("2026-12-12")).toEqual(["2026-12-14", "2026-12-21"]);
+  it("načítá tento a další tři týdny, o víkendu od příštího", () => {
+    expect(syncWeeks("2026-12-08")).toEqual(["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+    expect(syncWeeks("2026-12-12")[0]).toBe("2026-12-14");
+  });
+
+  it("učitel se porovná bez titulů a pořadí jmen", () => {
+    expect(sameTeacher("Mgr. Věra Hampejsová", "Hampejsová Věra")).toBe(true);
+    expect(sameTeacher("Mgr. Linda Bušová MA", "Mgr. Lucia Studená")).toBe(false);
+    expect(sameTeacher("", "Kdokoli")).toBe(true);
   });
 
   it("název úkolu je první řádek zadání", () => {
@@ -195,6 +205,63 @@ describe("Bakaláři – domácí úkoly", () => {
       expect.objectContaining({ bakalari_id: "A1", subject_id: "mat", due_date: "2026-12-10", due_time: null, study_group: null, title: "Pracovní list" }),
       expect.objectContaining({ bakalari_id: "A2", subject_id: "ang", due_date: "2026-12-11", due_time: "08:00", study_group: "S1" }),
     ]);
-    expect(res.rows[0].instructions).toBe("str. 12–13\n\nZadal(a): Marcel Jílek\nPřílohy najdeš v Bakalářích: list.pdf");
+    expect(res.rows[0].instructions).toBe("Pracovní list\nstr. 12–13\n\nZadal(a): Marcel Jílek\nPřílohy najdeš v Bakalářích: list.pdf");
+  });
+});
+
+describe("Bakaláři – celý rozvrh", () => {
+  it("aktuální týden vs. výchozí rozvrh: hodina navíc, jiná učebna, chybějící hodina, akce", () => {
+    const parsed = parseTimetable(
+      timetable([
+        // Po 1. MAT podle Bakalářů (výchozí MAT bez učebny) – beze změny
+        { day: "2026-12-07", hour: 3, subject: "s1" },
+        // Po 3. CJL v jiné učebně
+        { day: "2026-12-07", hour: 5, subject: "s3", room: "r1" },
+        // Po 0. hodina navíc
+        { day: "2026-12-07", hour: 2, subject: "s2", teacher: "t1" },
+        // Út 1. akce
+        { day: "2026-12-08", hour: 3, change: { ChangeType: "Removed", Description: "Exkurze" } },
+      ]),
+      periods,
+    );
+    expect(parsed.workDates).toEqual(["2026-12-07", "2026-12-08"]);
+    const changes = diffWithBase({ group: "S1", actual: parsed.actual, workDates: parsed.workDates, slots, config, catalog });
+    expect(changes).toEqual([
+      expect.objectContaining({ date: "2026-12-07", lesson: 0, kind: "changed", subjectAbbr: "ZSV", teacher: "Mgr. Vojtěch Hořánek" }),
+      // Po 2. ANG (S1) v Bakalářích není
+      expect.objectContaining({ date: "2026-12-07", lesson: 2, kind: "cancelled", note: "V Bakalářích tato hodina není." }),
+      expect.objectContaining({ date: "2026-12-07", lesson: 3, kind: "changed", subjectAbbr: "CJL", teacher: "", room: "S203" }),
+      expect.objectContaining({ date: "2026-12-08", lesson: 1, kind: "event", title: "Exkurze" }),
+    ]);
+  });
+
+  it("stálý rozvrh obou skupin → výchozí rozvrh s týdny cyklu a skupinami", () => {
+    const perm = (extra: object[]) =>
+      parsePermanent(
+        {
+          ...timetable([]),
+          Cycles: [{ Id: "c1", Abbrev: "A", Name: "A" }, { Id: "c2", Abbrev: "B", Name: "B" }],
+          Days: [
+            {
+              DayOfWeek: 1,
+              Atoms: [
+                { HourId: 3, SubjectId: "s1", TeacherId: "t1", RoomId: "r1", CycleIds: [] },
+                ...extra,
+              ],
+            },
+          ],
+        } as BakTimetable,
+        periods,
+      );
+    const s1 = perm([{ HourId: 4, SubjectId: "s2", TeacherId: "t1", RoomId: "r1", CycleIds: ["c1"] }]);
+    const s2 = perm([{ HourId: 4, SubjectId: "s3", RoomId: "r1", CycleIds: ["c1"] }]);
+    expect(s1.cycles).toEqual(["A", "B"]);
+    const base = buildBaseSlots({ accounts: { S1: s1.lessons, S2: s2.lessons }, cycle: ["A", "B"], catalog });
+    expect(base).toEqual([
+      expect.objectContaining({ cycle_week: "A", day_of_week: 1, lesson_number: 1, subject_code: "MAT", study_group: "all" }),
+      expect.objectContaining({ cycle_week: "A", day_of_week: 1, lesson_number: 2, subject_code: "ZSV", study_group: "S1" }),
+      expect.objectContaining({ cycle_week: "A", day_of_week: 1, lesson_number: 2, subject_code: "CJL", study_group: "S2" }),
+      expect.objectContaining({ cycle_week: "B", day_of_week: 1, lesson_number: 1, subject_code: "MAT", study_group: "all" }),
+    ]);
   });
 });

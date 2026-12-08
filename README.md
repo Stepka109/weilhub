@@ -67,7 +67,7 @@ cp .env.example .env.local
 
 Vyplňte `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a `NEXT_PUBLIC_SITE_URL`. Volitelně `SUPABASE_SECRET_KEY` (jen server – zpřístupní v administraci e-maily uživatelů a mazání účtů a je nutný pro synchronizaci s Bakaláři).
 
-Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAME`, `BAKALARI_S1_PASSWORD` a totéž pro `S2` – žákovské účty obou skupin, jen na serveru (ve Vercelu jako *Sensitive*). Vyžaduje migraci `20261208000015_bakalari.sql`. Stav a ruční spuštění: Administrace → Nastavení → Bakaláři.
+Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAME`, `BAKALARI_S1_PASSWORD` a totéž pro `S2` – žákovské účty obou skupin, jen na serveru (ve Vercelu jako *Sensitive*). Vyžaduje migrace `20261208000015_bakalari.sql`, `…16_bakalari_priorita.sql` a `…17_bakalari_rozvrh.sql`. Výchozí (stálý) rozvrh se pak přebírá z Bakalářů; původní se před prvním přepsáním zálohuje do `bakalari_sync.slots_backup`. Stav a ruční spuštění: Administrace → Nastavení → Bakaláři.
 
 > Tajný klíč **nikdy** nedávejte do proměnné s prefixem `NEXT_PUBLIC_` ani do klientského kódu.
 

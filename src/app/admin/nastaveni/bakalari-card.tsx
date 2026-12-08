@@ -30,7 +30,7 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
     <Card>
       <CardHeader
         title="Bakaláři"
-        description="Změny rozvrhu (odpadlé hodiny, suplování, akce, volné dny) a domácí úkoly se načítají z Bakalářů pro tento a příští týden, nejvýš jednou za 20 minut. Ručně zadané změny mají přednost."
+        description="Stálý rozvrh obou skupin, aktuální rozvrh (tento a další tři týdny, ostatní při otevření v kalendáři) a domácí úkoly se přebírají z Bakalářů nejvýš jednou za 20 minut. Ruční změny ve WeilHubu mají přednost; výchozí rozvrh se ale přepisuje podle Bakalářů."
       />
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">

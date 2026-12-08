@@ -25,6 +25,7 @@ interface BakChange {
 
 interface BakAtom {
   HourId?: number | null;
+  CycleIds?: string[] | null;
   SubjectId?: string | null;
   TeacherId?: string | null;
   RoomId?: string | null;
@@ -41,6 +42,7 @@ interface BakDay {
 }
 
 export interface BakTimetable {
+  Cycles?: Ref[] | null;
   Hours?: { Id: number; Caption?: string | null; BeginTime?: string | null }[] | null;
   Days?: BakDay[] | null;
   Subjects?: Ref[] | null;
@@ -82,14 +84,17 @@ const hhmm = (t: string) => {
   return h * 60 + (m || 0);
 };
 
+/** Kolik týdnů dopředu se načítá automaticky (tento + 3 další = celý cyklus). */
+export const AUTO_WEEKS = 4;
+
 /**
- * Pondělí (YYYY-MM-DD) synchronizovaných týdnů: tento a příští školní týden.
- * O víkendu už příští a přespříští.
+ * Pondělí (YYYY-MM-DD) automaticky načítaných týdnů: tento a další tři.
+ * O víkendu se začíná příštím týdnem.
  */
 export function syncWeeks(today: string): string[] {
   const week = schoolWeek(today);
   const monday = today > week[4] ? shiftDate(week[0], 7) : week[0];
-  return [monday, shiftDate(monday, 7)];
+  return Array.from({ length: AUTO_WEEKS }, (_, i) => shiftDate(monday, 7 * i));
 }
 
 /* -------------------------------------------------------- změny hodin */
@@ -111,9 +116,31 @@ export interface DayChange {
   title: string;
 }
 
+/** Hodina tak, jak je v aktuálním rozvrhu Bakalářů. */
+export interface ActualLesson {
+  date: string;
+  lesson: number;
+  kind: "lesson" | "cancelled" | "event";
+  subjectAbbr: string;
+  subjectName: string;
+  teacher: string;
+  room: string;
+  title: string;
+  note: string;
+  /** Bakaláři ji označili jako změnu */
+  changed: boolean;
+}
+
 export interface ParsedTimetable {
+  /** Jen hodiny označené v Bakalářích jako změna */
   lessons: LessonChange[];
+  /** Všechny hodiny týdne */
+  actual: ActualLesson[];
+  /** Pracovní dny, pro které Bakaláři poslali rozvrh */
+  workDates: string[];
   days: DayChange[];
+  /** Týden cyklu podle Bakalářů (zkratka, např. „B“), když ho lze poznat */
+  cycle: string | null;
 }
 
 const EVENT_WORDS = /akce|exkurz|vylet|kurz|prednas|divadl|kino|soutez|olympi|projekt|veletrh|muze|galeri|sportovni|exk\b/i;
@@ -122,17 +149,17 @@ const DAY_TITLES: Record<string, string> = {
   Celebration: "Státní svátek",
   DirectorDay: "Ředitelské volno",
 };
+const RANK: Record<ActualLesson["kind"], number> = { lesson: 0, event: 1, cancelled: 2 };
 
-/**
- * Aktuální rozvrh jednoho účtu → hodiny se změnou (podle příznaku Change
- * v Bakalářích) a volné dny. Hodiny se párují podle čísla hodiny, jinak
- * podle začátku hodiny.
- */
-export function parseTimetable(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]): ParsedTimetable {
-  const byId = (list: Ref[] | null | undefined) => new Map((list ?? []).filter((r) => r.Id != null).map((r) => [String(r.Id), r]));
-  const subjects = byId(json.Subjects);
-  const teachers = byId(json.Teachers);
-  const rooms = byId(json.Rooms);
+const byId = (list: Ref[] | null | undefined) => new Map((list ?? []).filter((r) => r.Id != null).map((r) => [String(r.Id), r]));
+
+/** Zkratka týdne cyklu: „A“, „B“… (jedno velké písmeno, jinak null) */
+export function cycleLetter(ref: Ref | undefined): string | null {
+  const v = norm(clean(ref?.Abbrev) || clean(ref?.Name)).replace(/[^A-Z]/g, "");
+  return v.length >= 1 ? v[0] : null;
+}
+
+function hourMap(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]) {
   const hours = new Map<number, number>();
   for (const h of json.Hours ?? []) {
     const caption = Number.parseInt(clean(h.Caption), 10);
@@ -144,9 +171,24 @@ export function parseTimetable(json: BakTimetable, periods: { lesson_number: num
     const p = begin ? periods.find((x) => hhmm(x.start_time) === hhmm(begin)) : undefined;
     if (p) hours.set(h.Id, p.lesson_number);
   }
+  return hours;
+}
 
-  const lessons: LessonChange[] = [];
+/**
+ * Aktuální rozvrh jednoho účtu → všechny hodiny týdne (i se změnami) a volné
+ * dny. Hodiny se párují podle čísla hodiny, jinak podle začátku hodiny.
+ */
+export function parseTimetable(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]): ParsedTimetable {
+  const subjects = byId(json.Subjects);
+  const teachers = byId(json.Teachers);
+  const rooms = byId(json.Rooms);
+  const cycles = byId(json.Cycles);
+  const hours = hourMap(json, periods);
+  const cycleVotes = new Map<string, number>();
+
+  const actual: ActualLesson[] = [];
   const days: DayChange[] = [];
+  const workDates: string[] = [];
   for (const day of json.Days ?? []) {
     const date = bakDate(day.Date);
     if (!date) continue;
@@ -155,15 +197,18 @@ export function parseTimetable(json: BakTimetable, periods: { lesson_number: num
       days.push({ date, title: cut(clean(day.DayDescription) || DAY_TITLES[type], 120) });
       continue;
     }
-    const seen = new Set<number>();
+    const here = new Map<number, ActualLesson>();
     for (const atom of day.Atoms ?? []) {
-      const ch = atom.Change;
       const lesson = atom.HourId != null ? hours.get(atom.HourId) : undefined;
-      if (!ch || lesson === undefined || seen.has(lesson)) continue;
-      seen.add(lesson);
+      if (lesson === undefined) continue;
+      for (const id of atom.CycleIds ?? []) {
+        const letter = cycleLetter(cycles.get(String(id)));
+        if (letter) cycleVotes.set(letter, (cycleVotes.get(letter) ?? 0) + 1);
+      }
+      const ch = atom.Change ?? null;
       const subject = atom.SubjectId ? subjects.get(String(atom.SubjectId)) : undefined;
-      const description = clean(ch.Description) || clean(ch.TypeName);
-      const type = clean(ch.ChangeType);
+      const description = clean(ch?.Description) || clean(ch?.TypeName);
+      const type = clean(ch?.ChangeType);
       const base = {
         date,
         lesson,
@@ -173,24 +218,227 @@ export function parseTimetable(json: BakTimetable, periods: { lesson_number: num
         room: clean(atom.RoomId ? rooms.get(String(atom.RoomId))?.Abbrev : ""),
         title: "",
         note: cut(description, 300),
+        changed: !!ch,
       };
+      let item: ActualLesson;
       if (!subject) {
+        if (!ch) continue;
         const text = norm([description, ch.TypeAbbrev, ch.TypeName, atom.Theme].map(clean).join(" "));
         const isEvent = EVENT_WORDS.test(text) || type === "Added";
-        lessons.push(
-          isEvent
-            ? { ...base, kind: "event", title: cut(description || clean(atom.Theme) || "Akce třídy", 120), note: "" }
-            : { ...base, kind: "cancelled" },
-        );
+        item = isEvent
+          ? { ...base, kind: "event", title: cut(description || clean(atom.Theme) || "Akce třídy", 120), note: "" }
+          : { ...base, kind: "cancelled" };
       } else if (type === "Canceled" || type === "Removed") {
-        lessons.push({ ...base, kind: "cancelled" });
+        item = { ...base, kind: "cancelled" };
       } else {
-        // Suplování, změna místnosti, přidaná hodina – „nová“ se určí podle výchozího rozvrhu
-        lessons.push({ ...base, kind: "changed" });
+        item = { ...base, kind: "lesson" };
+      }
+      // Víc záznamů v jedné hodině: přednost má vyučovaná hodina, pak akce
+      const prev = here.get(lesson);
+      if (!prev || RANK[item.kind] < RANK[prev.kind]) here.set(lesson, item);
+    }
+    if (here.size) workDates.push(date);
+    actual.push(...[...here.values()].sort((a, b) => a.lesson - b.lesson));
+  }
+
+  const lessons: LessonChange[] = actual
+    .filter((a) => a.changed)
+    .map((a): LessonChange => ({
+      date: a.date,
+      lesson: a.lesson,
+      kind: a.kind === "lesson" ? "changed" : a.kind,
+      subjectAbbr: a.subjectAbbr,
+      subjectName: a.subjectName,
+      teacher: a.teacher,
+      room: a.room,
+      title: a.title,
+      note: a.note,
+    }));
+  const cycle = [...cycleVotes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return { lessons, actual, workDates, days, cycle };
+}
+
+/* ------------------------------------------- porovnání s výchozím rozvrhem */
+
+/** Jméno učitele bez titulů a bez ohledu na pořadí slov. */
+export function sameTeacher(a: string | null | undefined, b: string | null | undefined): boolean {
+  const words = (v: string | null | undefined) =>
+    norm(clean(v))
+      .replace(/[.,]/g, " ")
+      .split(" ")
+      .filter((w) => w && !/^(MGR|ING|BC|PHDR|RNDR|PAEDDR|PHD|DR|MA|MBA|DIS|DIPL|AKAD|MGA|BCA|THDR|JUDR|MUDR|CSC|DOC|PROF)$/.test(w))
+      .sort()
+      .join(" ");
+  const x = words(a);
+  const y = words(b);
+  return !x || !y || x === y;
+}
+
+const sameRoom = (a: string | null | undefined, b: string | null | undefined) => !clean(a) || norm(clean(a)) === norm(clean(b));
+
+/**
+ * Aktuální rozvrh jedné skupiny vs. výchozí rozvrh WeilHubu → změny, aby
+ * výsledek odpovídal Bakalářům: hodina navíc, jiný předmět / učitel /
+ * učebna, odpadlá hodina, akce. Dny bez dat z Bakalářů se nemění.
+ */
+export function diffWithBase(input: {
+  group: StudyGroup;
+  actual: ActualLesson[];
+  workDates: string[];
+  slots: Slot[];
+  config: CycleConfig;
+  catalog: TimetableCatalogSubject[];
+}): LessonChange[] {
+  const out: LessonChange[] = [];
+  for (const date of input.workDates) {
+    const week = schoolWeek(date);
+    const day = week.indexOf(date) + 1;
+    if (day < 1) continue;
+    const cycleWeek = cycleWeekFor(week[0], input.config);
+    const daySlots = input.slots.filter((s) => s.cycle_week === cycleWeek && s.day_of_week === day);
+    const baseAt = (lesson: number) => {
+      const here = daySlots.filter((s) => s.lesson_number === lesson);
+      return here.find((s) => s.study_group === input.group) ?? here.find((s) => (s.study_group ?? "all") === "all") ?? null;
+    };
+    const actualAt = new Map(input.actual.filter((a) => a.date === date).map((a) => [a.lesson, a]));
+    const lessons = new Set([...daySlots.map((s) => s.lesson_number), ...actualAt.keys()]);
+    for (const lesson of [...lessons].sort((a, b) => a - b)) {
+      const a = actualAt.get(lesson);
+      const b = baseAt(lesson);
+      const empty = { date, lesson, subjectAbbr: "", subjectName: "", teacher: "", room: "", title: "", note: "" };
+      if (a?.kind === "event") {
+        out.push({ ...empty, kind: "event", title: a.title });
+      } else if (a?.kind === "cancelled") {
+        if (b) out.push({ ...empty, kind: "cancelled", note: a.note });
+      } else if (a) {
+        if (!b) {
+          out.push({ ...empty, kind: "changed", subjectAbbr: a.subjectAbbr, subjectName: a.subjectName, teacher: a.teacher, room: a.room, note: a.note });
+          continue;
+        }
+        const code = subjectCode(a, input.catalog).code;
+        const subjectSame = code === b.subject_code || markMatchesCell({ subjectAbbr: a.subjectAbbr, subjectName: a.subjectName }, { code: b.subject_code, name: b.subject_name });
+        const teacherSame = sameTeacher(a.teacher, b.teacher);
+        const roomSame = sameRoom(a.room, b.room);
+        if (subjectSame && teacherSame && roomSame) continue;
+        out.push({
+          ...empty,
+          kind: "changed",
+          subjectAbbr: subjectSame ? b.subject_code : a.subjectAbbr,
+          subjectName: subjectSame ? b.subject_name : a.subjectName,
+          teacher: teacherSame ? "" : a.teacher,
+          room: roomSame ? "" : a.room,
+          note: a.note,
+        });
+      } else if (b) {
+        out.push({ ...empty, kind: "cancelled", note: "V Bakalářích tato hodina není." });
       }
     }
   }
-  return { lessons, days };
+  return out;
+}
+
+/* ------------------------------------------------- stálý rozvrh (výchozí) */
+
+export interface PermanentLesson {
+  /** Zkratka týdne cyklu, null = každý týden */
+  cycle: string | null;
+  day: number;
+  lesson: number;
+  subjectAbbr: string;
+  subjectName: string;
+  teacher: string;
+  room: string;
+}
+
+export interface ParsedPermanent {
+  lessons: PermanentLesson[];
+  /** Zkratky týdnů cyklu v pořadí, jak je posílají Bakaláři */
+  cycles: string[];
+}
+
+/** Stálý rozvrh jednoho účtu (odpověď /timetable/permanent). */
+export function parsePermanent(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]): ParsedPermanent {
+  const subjects = byId(json.Subjects);
+  const teachers = byId(json.Teachers);
+  const rooms = byId(json.Rooms);
+  const cycles = byId(json.Cycles);
+  const hours = hourMap(json, periods);
+  const lessons: PermanentLesson[] = [];
+  for (const d of json.Days ?? []) {
+    const day = Number(d.DayOfWeek);
+    if (!(day >= 1 && day <= 5)) continue;
+    for (const atom of d.Atoms ?? []) {
+      const lesson = atom.HourId != null ? hours.get(atom.HourId) : undefined;
+      const subject = atom.SubjectId ? subjects.get(String(atom.SubjectId)) : undefined;
+      if (lesson === undefined || !subject) continue;
+      const base = {
+        day,
+        lesson,
+        subjectAbbr: clean(subject.Abbrev),
+        subjectName: clean(subject.Name),
+        teacher: clean(atom.TeacherId ? teachers.get(String(atom.TeacherId))?.Name : ""),
+        room: clean(atom.RoomId ? rooms.get(String(atom.RoomId))?.Abbrev : ""),
+      };
+      const letters = (atom.CycleIds ?? []).map((id) => cycleLetter(cycles.get(String(id)))).filter((l): l is string => !!l);
+      if (!letters.length) lessons.push({ ...base, cycle: null });
+      for (const cycle of new Set(letters)) lessons.push({ ...base, cycle });
+    }
+  }
+  const order = (json.Cycles ?? []).map((c) => cycleLetter(c)).filter((l): l is string => !!l);
+  return { lessons, cycles: [...new Set(order)] };
+}
+
+/**
+ * Stálý rozvrh obou skupin → výchozí rozvrh WeilHubu (timetable_slots).
+ * Stejná hodina u obou skupin = celá třída, jinak hodina skupiny.
+ * Se samotným jedním účtem platí všechno pro celou třídu.
+ */
+export function buildBaseSlots(input: {
+  accounts: Partial<Record<StudyGroup, PermanentLesson[]>>;
+  cycle: string[];
+  catalog: TimetableCatalogSubject[];
+}): Slot[] {
+  const groups = (Object.keys(input.accounts) as StudyGroup[]).filter((g) => input.accounts[g]);
+  const map = new Map<string, Partial<Record<StudyGroup, Slot>>>();
+  for (const g of groups) {
+    for (const l of input.accounts[g] ?? []) {
+      const weeks = l.cycle ? (input.cycle.includes(l.cycle) ? [l.cycle] : []) : input.cycle;
+      const subject = subjectCode(l, input.catalog);
+      for (const w of weeks) {
+        const key = `${w}|${l.day}|${l.lesson}`;
+        const entry = map.get(key) ?? {};
+        if (entry[g]) continue;
+        entry[g] = {
+          cycle_week: w,
+          day_of_week: l.day,
+          lesson_number: l.lesson,
+          subject_code: subject.code,
+          subject_name: subject.name,
+          teacher: cut(l.teacher, 120) || null,
+          room: cut(l.room, 40) || null,
+        };
+        map.set(key, entry);
+      }
+    }
+  }
+  const sig = (s: Slot) => [s.subject_code, s.teacher ?? "", s.room ?? ""].join("¦");
+  const slots: Slot[] = [];
+  for (const entry of map.values()) {
+    const s1 = entry.S1;
+    const s2 = entry.S2;
+    if (groups.length < 2) {
+      const only = s1 ?? s2;
+      if (only) slots.push({ ...only, study_group: "all" });
+    } else if (s1 && s2 && sig(s1) === sig(s2)) {
+      slots.push({ ...s1, study_group: "all" });
+    } else {
+      if (s1) slots.push({ ...s1, study_group: "S1" });
+      if (s2) slots.push({ ...s2, study_group: "S2" });
+    }
+  }
+  return slots.sort(
+    (a, b) => a.cycle_week.localeCompare(b.cycle_week) || a.day_of_week - b.day_of_week || a.lesson_number - b.lesson_number || (a.study_group ?? "").localeCompare(b.study_group ?? ""),
+  );
 }
 
 /* ----------------------------------------- sloučení obou skupin → změny */
@@ -273,6 +521,8 @@ export function buildOverrides(input: {
     for (const { group, change, note } of targets) {
       const hasBase = group === "all" ? here.length > 0 : !!(baseFor(group) ?? baseFor("all"));
       const subject = change.kind === "changed" ? subjectCode(change, input.catalog) : null;
+      // Krátký název akce (např. „EXK“) se ukáže velkým písmem jako v Bakalářích
+      const eventCode = change.kind === "event" && /^[\p{L}\d]{1,6}$/u.test(change.title) ? change.title.toUpperCase() : null;
       const kind: OverrideKind = change.kind === "changed" && !hasBase ? "new" : change.kind;
       // Odpadlá hodina, která podle výchozího rozvrhu ani není, se nezapisuje
       if (kind === "cancelled" && !hasBase) continue;
@@ -282,7 +532,7 @@ export function buildOverrides(input: {
         lesson_number: lesson,
         study_group: group,
         kind,
-        subject_code: subject?.code ?? null,
+        subject_code: subject?.code ?? eventCode,
         subject_name: subject?.name ?? null,
         title: kind === "event" ? change.title : null,
         teacher: kind === "changed" || kind === "new" ? change.teacher || null : null,
@@ -371,11 +621,9 @@ export function buildHomeworks(input: {
     if (teacher) extra.push(`Zadal(a): ${teacher}`);
     const files = (hw.Attachments ?? []).map((a) => clean(a.Name)).filter(Boolean);
     if (files.length) extra.push(`Přílohy najdeš v Bakalářích: ${files.join(", ")}`);
-    // První řádek je název – v zadání se neopakuje (pokud nebyl zkrácený)
+    // Zadání doslova jako v Bakalářích; název = jeho první řádek
     const title = homeworkTitle(content);
-    const lines = content.split("\n");
-    const body = clean(lines[0]) === title ? lines.slice(1).join("\n").trim() : content;
-    const instructions = [body, extra.join("\n")].filter(Boolean).join("\n\n").slice(0, 10000);
+    const instructions = [content, extra.join("\n")].filter(Boolean).join("\n\n").slice(0, 10000);
     const start = bakDate(hw.DateStart) ?? due;
     rows.push({
       bakalari_id: id.slice(0, 100),

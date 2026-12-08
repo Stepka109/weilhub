@@ -7,9 +7,12 @@ import { notify } from "@/lib/push";
 import { cycleWeekFor, type CycleConfig, type Slot, type StudyGroup } from "@/lib/timetable";
 import {
   BAKALARI_URL,
+  buildBaseSlots,
   buildHomeworks,
   buildOverrides,
+  diffWithBase,
   mergeDays,
+  parsePermanent,
   parseTimetable,
   syncWeeks,
   type BakHomework,
@@ -18,6 +21,8 @@ import {
   type HomeworkRow,
   type LessonChange,
   type OverrideRow,
+  type ParsedPermanent,
+  type ParsedTimetable,
 } from "@/lib/bakalari";
 
 /**
@@ -126,6 +131,9 @@ export async function runBakalariSync(opts: { force?: boolean } = {}): Promise<S
   try {
     const stats = await sync(db, list, firstRun);
     const parts = [
+      stats.baseLessons ? `stálý rozvrh: ${stats.baseLessons} hodin${stats.baseChanged ? " (aktualizován)" : ""}` : "",
+      stats.baseNote,
+      `týdny: ${stats.weeks}`,
       `změny v rozvrhu: ${stats.overridesTotal}`,
       stats.daysTotal ? `volné dny: ${stats.daysTotal}` : "",
       `nové úkoly: ${stats.homeworkNew}`,
@@ -147,10 +155,11 @@ export async function runBakalariSync(opts: { force?: boolean } = {}): Promise<S
 
 interface Stats {
   accounts: StudyGroup[];
+  baseLessons: number;
+  baseChanged: number;
+  baseNote: string;
+  weeks: number;
   overridesTotal: number;
-  overridesInserted: number;
-  overridesUpdated: number;
-  overridesDeleted: number;
   daysTotal: number;
   homeworkNew: number;
   homeworkUpdated: number;
@@ -158,67 +167,88 @@ interface Stats {
   unmatched: string[];
 }
 
-async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Promise<Stats> {
-  const today = todayIso();
-  const weeks = syncWeeks(today);
+type Periods = { lesson_number: number; start_time: string }[];
 
-  const [settingsRes, periodsRes, slotsRes, catalogRes, subjectsRes] = await Promise.all([
+interface Context {
+  autopublish: boolean;
+  config: CycleConfig;
+  periods: Periods;
+  slots: Slot[];
+  catalog: { code: string; name: string }[];
+}
+
+async function loadContext(db: SupabaseClient): Promise<Context> {
+  const [settingsRes, periodsRes, slotsRes, catalogRes] = await Promise.all([
     db.from("app_settings").select("timetable_cycle, timetable_reference_monday, timetable_reference_week, bakalari_autopublish").single(),
     db.from("timetable_periods").select("lesson_number, start_time"),
     db.from("timetable_slots").select("cycle_week, day_of_week, lesson_number, subject_code, subject_name, teacher, room, study_group"),
     db.from("timetable_subjects").select("code, name"),
-    db.from("subjects").select("id, name, abbreviation, has_groups").eq("is_archived", false),
   ]);
-  for (const r of [settingsRes, periodsRes, slotsRes, catalogRes, subjectsRes]) if (r.error) throw r.error;
+  for (const r of [settingsRes, periodsRes, slotsRes, catalogRes]) if (r.error) throw r.error;
   const s = settingsRes.data!;
-  const config: CycleConfig = { cycle: s.timetable_cycle, referenceMonday: s.timetable_reference_monday, referenceWeek: s.timetable_reference_week };
-  const slots = (slotsRes.data ?? []) as Slot[];
+  return {
+    autopublish: s.bakalari_autopublish !== false,
+    config: { cycle: s.timetable_cycle, referenceMonday: s.timetable_reference_monday, referenceWeek: s.timetable_reference_week },
+    periods: periodsRes.data ?? [],
+    slots: (slotsRes.data ?? []) as Slot[],
+    catalog: catalogRes.data ?? [],
+  };
+}
+
+type WeekData = Partial<Record<StudyGroup, Map<string, ParsedTimetable>>>;
+
+async function fetchWeeks(token: string, group: StudyGroup, mondays: string[], periods: Periods) {
+  const out = new Map<string, ParsedTimetable>();
+  for (const monday of mondays) {
+    out.set(monday, parseTimetable(await get<BakTimetable>(token, `timetable/actual?date=${monday}`, group), periods));
+  }
+  return out;
+}
+
+async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Promise<Stats> {
+  const today = todayIso();
+  const weeks = syncWeeks(today);
+  let ctx = await loadContext(db);
+  const { data: subjects, error: subjectsError } = await db.from("subjects").select("id, name, abbreviation, has_groups").eq("is_archived", false);
+  if (subjectsError) throw subjectsError;
 
   // Stažení z Bakalářů – když selže kterýkoli účet, nic se nemění
-  const lessonsBy: Partial<Record<StudyGroup, LessonChange[]>> = {};
+  const weekData: WeekData = {};
+  const permanent: Partial<Record<StudyGroup, ParsedPermanent>> = {};
   const homeworkBy: Partial<Record<StudyGroup, BakHomework[]>> = {};
-  const days: DayChange[][] = [];
   for (const account of list) {
     const token = await login(account);
-    const lessons: LessonChange[] = [];
-    for (const monday of weeks) {
-      const json = await get<BakTimetable>(token, `timetable/actual?date=${monday}`, account.group);
-      const parsed = parseTimetable(json, periodsRes.data ?? []);
-      lessons.push(...parsed.lessons);
-      days.push(parsed.days);
-    }
-    lessonsBy[account.group] = lessons;
-    const hw = await get<{ Homeworks?: BakHomework[] }>(
-      token,
-      `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`,
-      account.group,
-    );
+    permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
+    weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
+    const hw = await get<{ Homeworks?: BakHomework[] }>(token, `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`, account.group);
     homeworkBy[account.group] = hw.Homeworks ?? [];
   }
 
-  // Co někdo ručně smazal, se už nevrací (ruční zásah má přednost)
-  const ignored = await loadIgnored(db);
-  const overrides = buildOverrides({ accounts: lessonsBy, slots, config, catalog: catalogRes.data ?? [] }).filter(
-    (r) => !ignored.has(`override:${keyOf(r)}`),
-  );
-  const ov = await applyOverrides(db, weeks, overrides);
-  const dayRows = mergeDays(days).filter((d) => d.date >= weeks[0] && d.date <= shiftDate(weeks[1], 4) && !ignored.has(`day:${d.date}`));
-  await applyDays(db, weeks[0], shiftDate(weeks[1], 4), dayRows);
+  // 1) Stálý rozvrh z Bakalářů = výchozí rozvrh WeilHubu (i střídání týdnů)
+  const base = await applyPermanent(db, ctx, permanent, weekData, weeks);
+  if (base.changed) ctx = await loadContext(db);
 
-  const homework = buildHomeworks({ accounts: homeworkBy, subjects: subjectsRes.data ?? [], from: today });
+  // 2) Týdny podle aktuálního rozvrhu
+  const ignored = await loadIgnored(db);
+  const week = await applyWeekData(db, ctx, weekData, weeks, ignored);
+
+  // 3) Domácí úkoly
+  const homework = buildHomeworks({ accounts: homeworkBy, subjects: subjects ?? [], from: today });
   const hw = await applyHomework(
     db,
     homework.rows.filter((r) => !ignored.has(`assignment:${r.bakalari_id}`)),
-    s.bakalari_autopublish !== false,
+    ctx.autopublish,
   );
 
-  if (!firstRun) {
+  // Upozornění jen na běžné změny (ne při prvním načtení ani při výměně celého rozvrhu)
+  if (!firstRun && !base.changed) {
     let budget = MAX_PUSH;
     for (const row of hw.published) {
       if (budget-- <= 0) break;
       await pushHomework(db, row);
     }
-    for (const group of groupChanges(ov.changed, slots, config, today)) {
+    const soon = week.changed.filter((r) => r.week_start <= weeks[1]);
+    for (const group of groupChanges(soon, ctx.slots, ctx.config, today)) {
       if (budget-- <= 0) break;
       await pushChange(db, group);
     }
@@ -226,16 +256,179 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
 
   return {
     accounts: list.map((a) => a.group),
-    overridesTotal: overrides.length,
-    overridesInserted: ov.inserted,
-    overridesUpdated: ov.updated,
-    overridesDeleted: ov.deleted,
-    daysTotal: dayRows.length,
+    baseLessons: base.total,
+    baseChanged: base.changed,
+    baseNote: base.note,
+    weeks: weeks.length,
+    overridesTotal: week.total,
+    daysTotal: week.days,
     homeworkNew: hw.inserted,
     homeworkUpdated: hw.updated,
     homeworkLinked: hw.linked,
     unmatched: homework.unmatched,
   };
+}
+
+/* --------------------------------------------------- jeden týden na přání */
+
+const WEEK_FRESH_MIN = 6 * 60;
+
+/**
+ * Týden mimo automaticky načítané (např. vybraný v kalendáři) se načte
+ * z Bakalářů při otevření – nejvýš jednou za 6 hodin. Chyby se tiše
+ * ignorují (zobrazí se výchozí rozvrh).
+ */
+export async function ensureBakalariWeek(monday: string): Promise<void> {
+  if (!bakalariConfigured() || syncWeeks(todayIso()).includes(monday)) return;
+  const db = createAdminClient();
+  if (!db) return;
+  try {
+    const { data } = await db.from("bakalari_weeks").select("synced_at").eq("week_start", monday).maybeSingle();
+    if (data && Date.now() - new Date(data.synced_at).getTime() < WEEK_FRESH_MIN * 60_000) return;
+    const { error } = await db.from("bakalari_weeks").upsert({ week_start: monday, synced_at: new Date().toISOString() });
+    if (error) return;
+    const ctx = await loadContext(db);
+    const weekData: WeekData = {};
+    for (const account of accounts()) {
+      const token = await login(account);
+      weekData[account.group] = await fetchWeeks(token, account.group, [monday], ctx.periods);
+    }
+    await applyWeekData(db, ctx, weekData, [monday], await loadIgnored(db));
+  } catch (e) {
+    if (!(e instanceof BakalariError)) console.error("[bakalari week]", e);
+  }
+}
+
+/* ------------------------------------------------- stálý (výchozí) rozvrh */
+
+const LETTER = /^[A-Z]$/;
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/**
+ * Střídání týdnů podle Bakalářů: písmena týdnů ze stálého rozvrhu, pořadí
+ * a výchozí týden podle aktuálních týdnů (jsou-li všechny různé).
+ */
+function cycleFromBakalari(config: CycleConfig, bakCycles: string[], weekLetters: (string | null)[], weeks: string[]): CycleConfig {
+  if (!bakCycles.length || !bakCycles.every((l) => LETTER.test(l))) return config;
+  const known = weekLetters.filter((l): l is string => !!l);
+  let next: CycleConfig = { ...config };
+  if (known.length === weekLetters.length && new Set(known).size === known.length && sameSet(known.slice(0, bakCycles.length), bakCycles) && known.length >= bakCycles.length) {
+    return { cycle: known.slice(0, bakCycles.length), referenceMonday: weeks[0], referenceWeek: known[0] };
+  }
+  if (!sameSet(bakCycles, config.cycle)) next = { ...next, cycle: bakCycles, referenceWeek: bakCycles.includes(config.referenceWeek) ? config.referenceWeek : bakCycles[0] };
+  const current = weekLetters[0];
+  if (current && next.cycle.includes(current) && cycleWeekFor(weeks[0], next) !== current) {
+    next = { ...next, referenceMonday: weeks[0], referenceWeek: current };
+  }
+  return next;
+}
+
+const SLOT_FIELDS = ["subject_code", "subject_name", "teacher", "room"] as const;
+const slotKey = (s: Slot) => `${s.cycle_week}|${s.day_of_week}|${s.lesson_number}|${s.study_group ?? "all"}`;
+
+async function applyPermanent(
+  db: SupabaseClient,
+  ctx: Context,
+  permanent: Partial<Record<StudyGroup, ParsedPermanent>>,
+  weekData: WeekData,
+  weeks: string[],
+): Promise<{ total: number; changed: number; note: string }> {
+  const groups = Object.keys(permanent) as StudyGroup[];
+  // Prázdný stálý rozvrh (výpadek, prázdniny) výchozí rozvrh nemaže
+  if (!groups.length || groups.some((g) => !permanent[g]?.lessons.length)) return { total: 0, changed: 0, note: "stálý rozvrh z Bakalářů je prázdný – výchozí rozvrh beze změny" };
+
+  const bakCycles = permanent[groups[0]]!.cycles;
+  const lead = weekData[groups[0]];
+  const config = cycleFromBakalari(ctx.config, bakCycles, weeks.map((m) => lead?.get(m)?.cycle ?? null), weeks);
+  const cycleChanged = config.cycle.join() !== ctx.config.cycle.join() || config.referenceMonday !== ctx.config.referenceMonday || config.referenceWeek !== ctx.config.referenceWeek;
+
+  const desired = buildBaseSlots({
+    accounts: Object.fromEntries(groups.map((g) => [g, permanent[g]!.lessons])),
+    cycle: config.cycle,
+    catalog: ctx.catalog,
+  });
+  if (!desired.length) return { total: 0, changed: 0, note: "stálý rozvrh z Bakalářů nejde přiřadit k týdnům cyklu" };
+
+  const { data, error } = await db.from("timetable_slots").select("id, cycle_week, day_of_week, lesson_number, subject_code, subject_name, teacher, room, study_group");
+  if (error) throw error;
+  const existing = (data ?? []) as (Slot & { id: string })[];
+  const byKey = new Map(existing.map((s) => [slotKey(s), s]));
+  const wanted = new Map(desired.map((s) => [slotKey(s), s]));
+  const toDelete = existing.filter((s) => {
+    const w = wanted.get(slotKey(s));
+    return !w || SLOT_FIELDS.some((f) => (w[f] ?? null) !== (s[f] ?? null));
+  });
+  const toInsert = desired.filter((s) => {
+    const e = byKey.get(slotKey(s));
+    return !e || SLOT_FIELDS.some((f) => (e[f] ?? null) !== (s[f] ?? null));
+  });
+  if (!toDelete.length && !toInsert.length && !cycleChanged) return { total: desired.length, changed: 0, note: "" };
+
+  // Záloha původního rozvrhu (jen poprvé) – bez ní se výchozí rozvrh nepřepíše
+  const { data: state, error: stateError } = await db.from("bakalari_sync").select("slots_backup_at").eq("id", true).single();
+  if (stateError) return { total: 0, changed: 0, note: "výchozí rozvrh beze změny – chybí migrace 17" };
+  if (!state.slots_backup_at && existing.length) {
+    const backup = existing.map((row) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== "id")));
+    const { error: e } = await db
+      .from("bakalari_sync")
+      .update({ slots_backup: { slots: backup, cycle: ctx.config }, slots_backup_at: new Date().toISOString() })
+      .eq("id", true);
+    if (e) return { total: 0, changed: 0, note: "výchozí rozvrh beze změny – zálohu nejde uložit" };
+  }
+
+  if (cycleChanged) {
+    const { error: e } = await db
+      .from("app_settings")
+      .update({ timetable_cycle: config.cycle, timetable_reference_monday: config.referenceMonday, timetable_reference_week: config.referenceWeek })
+      .eq("id", true);
+    if (e) throw e;
+  }
+  for (let i = 0; i < toDelete.length; i += 200) {
+    const { error: e } = await db.from("timetable_slots").delete().in("id", toDelete.slice(i, i + 200).map((s) => s.id));
+    if (e) throw e;
+  }
+  if (toInsert.length) {
+    const { error: e } = await db.from("timetable_slots").insert(toInsert);
+    if (e) throw e;
+  }
+  await db.from("bakalari_sync").update({ base_synced_at: new Date().toISOString() }).eq("id", true);
+  return { total: desired.length, changed: toDelete.length + toInsert.length + (cycleChanged ? 1 : 0), note: "" };
+}
+
+/* ------------------------------------------------- týdny (aktuální rozvrh) */
+
+async function applyWeekData(db: SupabaseClient, ctx: Context, weekData: WeekData, mondays: string[], ignored: Set<string>) {
+  const groups = Object.keys(weekData) as StudyGroup[];
+  const lessonsBy: Partial<Record<StudyGroup, LessonChange[]>> = {};
+  for (const g of groups) {
+    lessonsBy[g] = mondays.flatMap((m) => {
+      const p = weekData[g]?.get(m);
+      return p ? diffWithBase({ group: g, actual: p.actual, workDates: p.workDates, slots: ctx.slots, config: ctx.config, catalog: ctx.catalog }) : [];
+    });
+  }
+  const overrides = buildOverrides({ accounts: lessonsBy, slots: ctx.slots, config: ctx.config, catalog: ctx.catalog }).filter(
+    (r) => !ignored.has(`override:${keyOf(r)}`),
+  );
+  const ov = await applyOverrides(db, mondays, overrides);
+
+  let days = 0;
+  for (const monday of mondays) {
+    const friday = shiftDate(monday, 4);
+    const list = mergeDays(groups.map((g) => weekData[g]?.get(monday)?.days ?? [])).filter(
+      (d) => d.date >= monday && d.date <= friday && !ignored.has(`day:${d.date}`),
+    );
+    days += list.length;
+    await applyDays(db, monday, friday, list);
+  }
+
+  const lead = groups[0] ? weekData[groups[0]] : undefined;
+  await db.from("bakalari_weeks").upsert(
+    mondays.map((m) => {
+      const letter = lead?.get(m)?.cycle ?? null;
+      return { week_start: m, synced_at: new Date().toISOString(), cycle_week: letter && LETTER.test(letter) ? letter : null };
+    }),
+  );
+  return { total: overrides.length, days, changed: ov.changed };
 }
 
 /* ---------------------------------------------------- změny rozvrhu */

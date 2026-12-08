@@ -147,3 +147,28 @@ export async function getLessonNotes(monday: string): Promise<LessonNote[]> {
     material: n.material && n.material.status === "published" ? { id: n.material.id, title: n.material.title } : null,
   }));
 }
+
+/** Pondělí, ke kterému se „přišpendlí“ stálý rozvrh (data se v něm nezobrazují). */
+const PERMANENT_MONDAY = "1990-01-01";
+
+/** Stálý rozvrh jednoho týdne cyklu (bez změn, akcí a volných dnů). */
+export async function getPermanentWeek(cycleWeek: string | null, group: GroupView) {
+  const supabase = await createClient();
+  const [settingsRes, periods, slots] = await Promise.all([
+    supabase.from("app_settings").select("timetable_cycle").single(),
+    supabase.from("timetable_periods").select("lesson_number, start_time, end_time").order("lesson_number"),
+    supabase.from("timetable_slots").select("id, cycle_week, day_of_week, lesson_number, subject_code, subject_name, teacher, room, study_group"),
+  ]);
+  const cycle: string[] = settingsRes.data?.timetable_cycle ?? ["A"];
+  const letter = cycleWeek && cycle.includes(cycleWeek) ? cycleWeek : cycle[0];
+  const week = buildTimetableWeek({
+    monday: PERMANENT_MONDAY,
+    config: { cycle, referenceMonday: PERMANENT_MONDAY, referenceWeek: letter },
+    periods: (periods.data ?? []) as Period[],
+    slots: (slots.data ?? []) as Slot[],
+    overrides: [],
+    dayOverrides: [],
+    group,
+  });
+  return { week, cycle, letter, hasAnySlots: (slots.data ?? []).length > 0 };
+}

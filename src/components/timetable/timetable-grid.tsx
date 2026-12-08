@@ -214,8 +214,11 @@ export function TimetableGrid({
   onDayClick,
   marks = [],
   notes = [],
+  undated = false,
 }: {
   week: TimetableWeek;
+  /** Stálý rozvrh – dny bez data, bez zvýraznění dneška */
+  undated?: boolean;
   /** Testy a úkoly – odznaky T / U u první hodiny předmětu v daný den */
   marks?: TimetableMark[];
   /** Zápisy z hodin – u hodiny se zápisem zelená fajfka vpravo dole */
@@ -234,7 +237,9 @@ export function TimetableGrid({
   function openCell(cell: Cell, row: DayRow, span?: EventSpan) {
     if (editable) return onCellClick?.(cell, row);
     if (cell.status === "empty") return;
-    setDetail({ ...cellDetail(cell, row, week, span?.endLesson), marks: marksFor(row, cell), lessonNote: noteFor(notes, row.date, cell) });
+    const detail = cellDetail(cell, row, week, span?.endLesson);
+    if (undated) detail.dayLabel = detail.dayLabel.replace(` ${formatDate(row.date)}`, "");
+    setDetail({ ...detail, marks: marksFor(row, cell), lessonNote: noteFor(notes, row.date, cell) });
   }
 
   /** `half` = polovina rozdělené buňky (jedna skupina) */
@@ -323,7 +328,7 @@ export function TimetableGrid({
               const dayHead = (
                 <>
                   {WEEKDAYS_SHORT[row.day - 1]}
-                  <small>{formatDate(row.date, "d. M.")}</small>
+                  {!undated && <small>{formatDate(row.date, "d. M.")}</small>}
                 </>
               );
               return (
