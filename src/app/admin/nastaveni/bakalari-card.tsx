@@ -30,7 +30,7 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
     <Card>
       <CardHeader
         title="Bakaláři"
-        description="Stálý rozvrh obou skupin, aktuální rozvrh (tento a další tři týdny) a domácí úkoly se přebírají z Bakalářů. Školní server odmítá dotazy z Vercelu, proto synchronizaci spouští skript na počítači (složka bakalari-pc v repozitáři). Ruční změny ve WeilHubu mají přednost; výchozí rozvrh se ale přepisuje podle Bakalářů."
+        description="Stálý rozvrh obou skupin, aktuální rozvrh (tento a další tři týdny) a domácí úkoly se přebírají z Bakalářů. Pozor: školní server zatím odmítá dotazy z Vercelu, takže synchronizace hlásí chybu. Ruční změny ve WeilHubu mají přednost; výchozí rozvrh se ale přepisuje podle Bakalářů."
       />
       <CardBody className="space-y-4">
         {ready && (
