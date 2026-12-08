@@ -10,6 +10,7 @@ import {
   diffWithBase,
   parsePermanent,
   parseTimetable,
+  permanentFromWeeks,
   sameTeacher,
   syncWeeks,
   type BakTimetable,
@@ -96,6 +97,24 @@ describe("Bakaláři – pomocné funkce", () => {
 });
 
 describe("Bakaláři – rozvrh", () => {
+  it("bez stálého rozvrhu ho složí z aktuálních týdnů", () => {
+    const parsed = parseTimetable(
+      timetable([
+        { day: "2026-12-07", hour: 3, subject: "s1", teacher: "t1", room: "r1" },
+        { day: "2026-12-07", hour: 4, change: { ChangeType: "Canceled", Description: "Odpadá" } },
+      ]),
+      periods,
+    );
+    const result = permanentFromWeeks([{ monday: "2026-12-07", parsed }], config);
+    expect(result.lessons).toEqual([
+      expect.objectContaining({ cycle: "B", day: 1, lesson: 1, subjectAbbr: "M", room: "S203" }),
+    ]);
+    // Odpadlá hodina a dny bez výuky zůstanou podle dosavadního rozvrhu
+    expect(result.unknown).toContain("B|1|2");
+    expect(result.unknown).toContain("B|2|*");
+  });
+
+
   it("rozpozná odpadlou hodinu, suplování, akci a volný den", () => {
     const parsed = parseTimetable(
       timetable([

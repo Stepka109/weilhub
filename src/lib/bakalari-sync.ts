@@ -14,6 +14,7 @@ import {
   mergeDays,
   parsePermanent,
   parseTimetable,
+  permanentFromWeeks,
   syncWeeks,
   type BakHomework,
   type BakTimetable,
@@ -216,16 +217,30 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
   const weekData: WeekData = {};
   const permanent: Partial<Record<StudyGroup, ParsedPermanent>> = {};
   const homeworkBy: Partial<Record<StudyGroup, BakHomework[]>> = {};
+  let permanentFailed = false;
   for (const account of list) {
     const token = await login(account);
-    permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
     weekData[account.group] = await fetchWeeks(token, account.group, weeks, ctx.periods);
+    // Stálý rozvrh některé Bakaláře nevydají (chyba 500) – pak se složí z aktuálních týdnů
+    try {
+      permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
+    } catch (e) {
+      if (!(e instanceof BakalariError)) throw e;
+      permanentFailed = true;
+    }
     const hw = await get<{ Homeworks?: BakHomework[] }>(token, `homeworks?from=${shiftDate(today, -30)}&to=${shiftDate(today, 120)}`, account.group);
     homeworkBy[account.group] = hw.Homeworks ?? [];
   }
 
   // 1) Stálý rozvrh z Bakalářů = výchozí rozvrh WeilHubu (i střídání týdnů)
+  if (permanentFailed || list.some((a) => !permanent[a.group]?.lessons.length)) {
+    for (const a of list) {
+      const data = weekData[a.group];
+      permanent[a.group] = permanentFromWeeks(weeks.map((m) => ({ monday: m, parsed: data!.get(m)! })), ctx.config);
+    }
+  }
   const base = await applyPermanent(db, ctx, permanent, weekData, weeks);
+  if (permanentFailed) base.note = [base.note, "stálý rozvrh složen z aktuálních týdnů (Bakaláři ho nevydali)"].filter(Boolean).join("; ");
   if (base.changed) ctx = await loadContext(db);
 
   // 2) Týdny podle aktuálního rozvrhu
@@ -342,7 +357,7 @@ async function applyPermanent(
   const config = cycleFromBakalari(ctx.config, bakCycles, weeks.map((m) => lead?.get(m)?.cycle ?? null), weeks);
   const cycleChanged = config.cycle.join() !== ctx.config.cycle.join() || config.referenceMonday !== ctx.config.referenceMonday || config.referenceWeek !== ctx.config.referenceWeek;
 
-  const desired = buildBaseSlots({
+  let desired = buildBaseSlots({
     accounts: Object.fromEntries(groups.map((g) => [g, permanent[g]!.lessons])),
     cycle: config.cycle,
     catalog: ctx.catalog,
@@ -351,7 +366,11 @@ async function applyPermanent(
 
   const { data, error } = await db.from("timetable_slots").select("id, cycle_week, day_of_week, lesson_number, subject_code, subject_name, teacher, room, study_group");
   if (error) throw error;
-  const existing = (data ?? []) as (Slot & { id: string })[];
+  // Pozice, kde stálý rozvrh neznáme, zůstanou beze změny
+  const unknown = new Set(groups.flatMap((g) => permanent[g]?.unknown ?? []));
+  const isUnknown = (s: Slot) => unknown.has(`${s.cycle_week}|${s.day_of_week}|${s.lesson_number}`) || unknown.has(`${s.cycle_week}|${s.day_of_week}|*`);
+  const existing = ((data ?? []) as (Slot & { id: string })[]).filter((s) => !isUnknown(s));
+  desired = desired.filter((s) => !isUnknown(s));
   const byKey = new Map(existing.map((s) => [slotKey(s), s]));
   const wanted = new Map(desired.map((s) => [slotKey(s), s]));
   const toDelete = existing.filter((s) => {

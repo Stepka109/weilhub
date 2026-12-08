@@ -354,6 +354,39 @@ export interface ParsedPermanent {
   lessons: PermanentLesson[];
   /** Zkratky týdnů cyklu v pořadí, jak je posílají Bakaláři */
   cycles: string[];
+  /** Pozice „týden|den|hodina“ (nebo „týden|den|*“), u kterých stálý rozvrh neznáme */
+  unknown?: string[];
+}
+
+/**
+ * Náhrada stálého rozvrhu, když ho Bakaláři nevydají: složí se z aktuálních
+ * týdnů (4 týdny = celý cyklus) z hodin bez změny. Kde byla změna, akce nebo
+ * volno, původní hodinu neznáme – tam zůstane dosavadní výchozí rozvrh.
+ */
+export function permanentFromWeeks(weeks: { monday: string; parsed: ParsedTimetable }[], config: CycleConfig): ParsedPermanent {
+  const lessons: PermanentLesson[] = [];
+  const unknown: string[] = [];
+  const fromBakalari = weeks.every((w) => w.parsed.cycle);
+  for (const { monday, parsed } of weeks) {
+    const letter = (fromBakalari ? parsed.cycle : null) ?? cycleWeekFor(monday, config);
+    const dates = schoolWeek(monday);
+    dates.forEach((date, i) => {
+      const day = i + 1;
+      if (!parsed.workDates.includes(date)) {
+        unknown.push(`${letter}|${day}|*`);
+        return;
+      }
+      for (const a of parsed.actual.filter((x) => x.date === date)) {
+        if (a.kind === "lesson" && !a.changed) {
+          lessons.push({ cycle: letter, day, lesson: a.lesson, subjectAbbr: a.subjectAbbr, subjectName: a.subjectName, teacher: a.teacher, room: a.room });
+        } else {
+          unknown.push(`${letter}|${day}|${a.lesson}`);
+        }
+      }
+    });
+  }
+  const cycles = fromBakalari ? [...new Set(weeks.map((w) => w.parsed.cycle!))] : [];
+  return { lessons, cycles, unknown };
 }
 
 /** Stálý rozvrh jednoho účtu (odpověď /timetable/permanent). */
