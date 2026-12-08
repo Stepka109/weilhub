@@ -81,13 +81,38 @@ async function login(account: Account): Promise<string> {
 }
 
 async function get<T>(token: string, path: string, group: StudyGroup): Promise<T> {
-  const res = await fetch(`${BAKALARI_URL}/api/3/${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) throw new BakalariError(`Bakaláři odpověděli chybou ${res.status} (${path.split("?")[0]}, ${group}).`);
-  return (await res.json()) as T;
+  let res: Response | null = null;
+  // Bakaláři občas vrátí chybu 500 jen napoprvé – zkusí se to ještě jednou
+  for (let attempt = 0; attempt < 2; attempt++) {
+    res = await fetch(`${BAKALARI_URL}/api/3/${path}`, {
+      // Dokumentace API v3 posílá Content-Type i u GET – některé servery ho vyžadují
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (res.ok || res.status < 500) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (!res!.ok) {
+    const detail = await errorDetail(res!);
+    throw new BakalariError(`Bakaláři odpověděli chybou ${res!.status} (${path.split("?")[0]}, ${group})${detail ? `: ${detail}` : "."}`);
+  }
+  return (await res!.json()) as T;
+}
+
+/** Krátký výtah z chybové odpovědi Bakalářů (pro diagnostiku). */
+async function errorDetail(res: Response) {
+  try {
+    const text = await res.text();
+    let msg = text;
+    try {
+      const json = JSON.parse(text) as Record<string, unknown>;
+      msg = String(json.Message ?? json.message ?? json.error_description ?? json.error ?? json.ExceptionMessage ?? text);
+    } catch {}
+    return msg.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+  } catch {
+    return "";
+  }
 }
 
 /* ------------------------------------------------------- spuštění */
