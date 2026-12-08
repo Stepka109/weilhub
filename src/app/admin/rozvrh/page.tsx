@@ -3,7 +3,7 @@ import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-na
 import { TimetableLegend } from "@/components/timetable/timetable-grid";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data/portal";
-import { getLessonNotes, getTimetableCatalog, getTimetableWeek } from "@/lib/data/timetable";
+import { getLessonNotes, getTimetableCatalog, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { getAdminMaterials } from "@/lib/data/admin";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { cycleWeekFor, parseGroupView } from "@/lib/timetable";
@@ -30,12 +30,13 @@ export default async function AdminTimetablePage({ searchParams }: PageProps<"/a
   const defaultMonday = today > thisWeek[4] ? shiftDate(thisWeek[0], 7) : thisWeek[0];
   const monday = typeof sp.tyden === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tyden) ? schoolWeek(sp.tyden)[0] : defaultMonday;
 
-  const [{ week, settings }, catalog, appSettings, notes, materials] = await Promise.all([
+  const [{ week, settings }, catalog, appSettings, notes, materials, marks] = await Promise.all([
     getTimetableWeek(monday, { allLessons, group: view }),
     getTimetableCatalog(),
     getSettings(),
     getLessonNotes(monday),
     getAdminMaterials(400),
+    getTimetableMarks(monday),
   ]);
 
   return (
@@ -63,6 +64,8 @@ export default async function AdminTimetablePage({ searchParams }: PageProps<"/a
           />
           <TimetableEditor
             week={week}
+            marks={marks}
+            canAdd={user.profile.role === "admin"}
             catalog={catalog}
             allLessons={allLessons}
             groupParam={groupParam}

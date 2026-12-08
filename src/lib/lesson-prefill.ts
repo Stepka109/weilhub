@@ -25,6 +25,6 @@ export function lessonPrefill(sp: Params, subjects: { id: string; name: string; 
     date,
     time: /^\d{1,2}:\d{2}$/.test(one("cas")) ? one("cas").padStart(5, "0") : "",
     study_group: group === "S1" || group === "S2" ? group : "",
-    back: back.startsWith("/rozvrh") ? back : null,
+    back: back.startsWith("/rozvrh") || back.startsWith("/admin/rozvrh") ? back : null,
   };
 }

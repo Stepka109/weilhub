@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/misc";
 import { TimetableGrid, TimetableLegend } from "@/components/timetable/timetable-grid";
 import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-nav";
 import { GroupPicker } from "@/components/portal/group-picker";
-import { isStaffRole, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { bakalariConfigured, ensureBakalariWeek, scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { getSettings } from "@/lib/data/portal";
 import { bakalariRecentlySynced, getLessonNotes, getPermanentWeek, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
@@ -194,7 +194,7 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
       {!myGroup && <GroupPicker className="mb-4" text="Rozvrh se ti pak otevře rovnou pro tvou skupinu. Ostatní skupinu i celý rozvrh uvidíš přepínačem výše." />}
 
       {hasAnySlots ? (
-        <TimetableGrid week={week} marks={marks} notes={notes} canAdd={isStaffRole(user.profile.role)} />
+        <TimetableGrid week={week} marks={marks} notes={notes} canAdd={user.profile.role === "admin"} />
       ) : (
         <p className="rounded-card border border-line bg-card px-6 py-12 text-center text-muted">
           Rozvrh zatím nebyl vyplněn. Správce ho může nastavit v administraci.

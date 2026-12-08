@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { TimetableGrid } from "@/components/timetable/timetable-grid";
+import { AddButtons, TimetableGrid, addLinks } from "@/components/timetable/timetable-grid";
 import {
   clearOverride,
   deleteDayOverride,
@@ -22,7 +22,7 @@ import {
 import { useAction } from "@/lib/use-action";
 import { WEEKDAYS, formatDate, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { markMatchesCell, noteFor, type Cell, type DayRow, type LessonNote, type SlotGroup, type TimetableWeek } from "@/lib/timetable";
+import { markMatchesCell, noteFor, type Cell, type DayRow, type LessonNote, type SlotGroup, type TimetableMark, type TimetableWeek } from "@/lib/timetable";
 import type { TimetableSubject, TimetableTeacher } from "@/lib/data/timetable";
 
 type Mode = "default" | "changed" | "new" | "event" | "cancelled";
@@ -142,7 +142,9 @@ function CellDialog({
   onClose,
   notes,
   materials,
+  canAdd,
 }: {
+  canAdd: boolean;
   target: { cell: Cell; row: DayRow } | null;
   week: TimetableWeek;
   catalog: { subjects: TimetableSubject[]; teachers: TimetableTeacher[] };
@@ -504,6 +506,9 @@ function CellDialog({
             </div>
           </DialogFooter>
         </form>
+        {canAdd && cell.code && !["empty", "event", "cancelled"].includes(cell.status) && (
+          <AddButtons links={addLinks(cell, target.row, week, `/admin/rozvrh?tyden=${week.monday}`)} className="mt-5 border-t border-line pt-5" />
+        )}
         {cell.status !== "empty" && (
           <LessonNoteSection
             key={`${key}-${group}`}
@@ -623,7 +628,13 @@ export function TimetableEditor({
   groupParam,
   notes,
   materials,
+  marks,
+  canAdd,
 }: {
+  /** Testy a úkoly v týdnu (odznaky T / U) */
+  marks: TimetableMark[];
+  /** Administrátor: tlačítka „Přidat úkol / test“ v úpravě hodiny */
+  canAdd: boolean;
   week: TimetableWeek;
   catalog: { subjects: TimetableSubject[]; teachers: TimetableTeacher[] };
   allLessons: boolean;
@@ -650,11 +661,12 @@ export function TimetableEditor({
       <TimetableGrid
         week={week}
         notes={notes}
+        marks={marks}
         editable
         onCellClick={(cell, row) => setCellTarget({ cell, row })}
         onDayClick={(row) => setDayTarget(row)}
       />
-      <CellDialog target={cellTarget} week={week} catalog={catalog} notes={notes} materials={materials} onClose={() => setCellTarget(null)} />
+      <CellDialog target={cellTarget} week={week} catalog={catalog} notes={notes} materials={materials} canAdd={canAdd} onClose={() => setCellTarget(null)} />
       <DayDialog row={dayTarget} onClose={() => setDayTarget(null)} teachers={catalog.teachers.map((t) => t.name)} />
     </>
   );

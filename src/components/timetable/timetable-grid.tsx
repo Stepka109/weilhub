@@ -66,6 +66,21 @@ function useNow() {
 
 /* --------------------------------------------------------------- detail hodiny */
 
+/** Tlačítka „Přidat úkol / test“ k hodině (jen pro administrátory). */
+export function AddButtons({ links, className }: { links: { assignment: string; exam: string }; className?: string }) {
+  const cls = "inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg";
+  return (
+    <div className={cn("flex flex-wrap gap-2", className)}>
+      <Link href={links.assignment} className={cls}>
+        <Plus className="size-4" aria-hidden /> Přidat úkol na tuto hodinu
+      </Link>
+      <Link href={links.exam} className={cls}>
+        <Plus className="size-4" aria-hidden /> Přidat test
+      </Link>
+    </div>
+  );
+}
+
 export interface DetailTarget {
   title: string;
   dayLabel: string;
@@ -79,9 +94,9 @@ export interface DetailTarget {
 }
 
 /** Odkazy do administrace s předvyplněným předmětem, datem a skupinou hodiny. */
-function addLinks(cell: Cell, row: DayRow, week: TimetableWeek) {
+export function addLinks(cell: Cell, row: DayRow, week: TimetableWeek, back = `/rozvrh?tyden=${week.monday}`) {
   const start = week.lessons.find((l) => l.lesson_number === cell.lesson)?.start_time;
-  const q = new URLSearchParams({ predmet: cell.code, nazev: cell.name, datum: row.date, zpet: `/rozvrh?tyden=${week.monday}` });
+  const q = new URLSearchParams({ predmet: cell.code, nazev: cell.name, datum: row.date, zpet: back });
   if (cell.group !== "all") q.set("skupina", cell.group);
   const exam = new URLSearchParams(q);
   exam.set("novy", "1");
@@ -200,22 +215,7 @@ export function TimetableDetail({ target, onClose }: { target: DetailTarget | nu
                   ))}
                 </ul>
               )}
-              {target.add && (
-                <div className="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-6 sm:mt-4">
-                  <Link
-                    href={target.add.assignment}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg"
-                  >
-                    <Plus className="size-4" aria-hidden /> Přidat úkol na tuto hodinu
-                  </Link>
-                  <Link
-                    href={target.add.exam}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-bg"
-                  >
-                    <Plus className="size-4" aria-hidden /> Přidat test
-                  </Link>
-                </div>
-              )}
+              {target.add && <AddButtons links={target.add} className="mx-4 mb-4 sm:mx-6 sm:mt-4" />}
               {target.note && (
                 <p
                   className={cn(
