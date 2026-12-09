@@ -133,6 +133,8 @@ export async function saveOverride(input: z.input<typeof overrideSchema>): Promi
         teacher: d.kind === "cancelled" ? null : d.teacher,
         room: d.kind === "cancelled" ? null : d.room,
         accent: d.kind === "cancelled" ? (d.accent ?? "red") : "red",
+        // Ruční úprava se vždy ukáže jako změna
+        silent: false,
       });
     }
     // Změna pro celou třídu nahradí změny jednotlivých skupin na stejných hodinách

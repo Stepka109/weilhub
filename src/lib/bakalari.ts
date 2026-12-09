@@ -109,6 +109,8 @@ export interface LessonChange {
   room: string;
   title: string;
   note: string;
+  /** Podle Bakalářů, ale neoznačit jako změnu (Bakaláři ji jako změnu nemají) */
+  silent?: boolean;
 }
 
 export interface DayChange {
@@ -312,15 +314,13 @@ export function diffWithBase(input: {
         if (b) out.push({ ...empty, kind: "cancelled", note: a.note });
       } else if (a) {
         if (!b) {
-          out.push({ ...empty, kind: "changed", subjectAbbr: a.subjectAbbr, subjectName: a.subjectName, teacher: a.teacher, room: a.room, note: a.note });
+          out.push({ ...empty, kind: "changed", subjectAbbr: a.subjectAbbr, subjectName: a.subjectName, teacher: a.teacher, room: a.room, note: a.note, silent: !a.changed });
           continue;
         }
         const code = subjectCode(a, input.catalog).code;
         const subjectSame = code === b.subject_code || markMatchesCell({ subjectAbbr: a.subjectAbbr, subjectName: a.subjectName }, { code: b.subject_code, name: b.subject_name });
         const teacherSame = sameTeacher(a.teacher, b.teacher);
-        // Jen jiná učebna, a Bakaláři hodinu jako změnu neoznačili → změna není
-        // (učebna ve stálém rozvrhu se může lišit podle týdne cyklu)
-        const roomSame = sameRoom(a.room, b.room) || !a.changed;
+        const roomSame = sameRoom(a.room, b.room);
         if (subjectSame && teacherSame && roomSame) continue;
         out.push({
           ...empty,
@@ -330,9 +330,12 @@ export function diffWithBase(input: {
           teacher: teacherSame ? "" : a.teacher,
           room: roomSame ? "" : a.room,
           note: a.note,
+          // Rozvrh přesně podle aktuálního týdne; jako změna jen to, co Bakaláři jako změnu označí
+          silent: !a.changed,
         });
       } else if (b) {
-        out.push({ ...empty, kind: "cancelled", note: "V Bakalářích tato hodina není." });
+        // V aktuálním rozvrhu Bakalářů tu hodina není → nezobrazit (bez označení „odpadá“)
+        out.push({ ...empty, kind: "cancelled", silent: true });
       }
     }
   }
@@ -490,6 +493,8 @@ export interface OverrideRow {
   teacher: string | null;
   room: string | null;
   note: string | null;
+  /** Podle Bakalářů, ale bez označení změny */
+  silent: boolean;
 }
 
 export interface TimetableCatalogSubject {
@@ -506,7 +511,7 @@ export function subjectCode(change: Pick<LessonChange, "subjectAbbr" | "subjectN
 }
 
 const changeKey = (c: LessonChange) =>
-  c.kind === "cancelled" ? "cancelled" : [c.kind, c.subjectAbbr, c.teacher, c.room, c.title].join("¦");
+  (c.kind === "cancelled" ? "cancelled" : [c.kind, c.subjectAbbr, c.teacher, c.room, c.title].join("¦")) + (c.silent ? "¦tichá" : "");
 
 /**
  * Změny ze dvou účtů (S1, S2) → řádky `timetable_overrides`. Stejná změna
@@ -573,6 +578,7 @@ export function buildOverrides(input: {
         teacher: kind === "changed" || kind === "new" ? change.teacher || null : null,
         room: kind === "changed" || kind === "new" ? change.room || null : null,
         note: note || null,
+        silent: !!change.silent,
       });
     }
   }

@@ -67,7 +67,7 @@ cp .env.example .env.local
 
 Vyplňte `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a `NEXT_PUBLIC_SITE_URL`. Volitelně `SUPABASE_SECRET_KEY` (jen server – zpřístupní v administraci e-maily uživatelů a mazání účtů a je nutný pro synchronizaci s Bakaláři).
 
-Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAME`, `BAKALARI_S1_PASSWORD` a totéž pro `S2` – žákovské účty obou skupin, jen na serveru (ve Vercelu jako *Sensitive*). Vyžaduje migrace `20261208000015_bakalari.sql`, `…16_bakalari_priorita.sql` a `…17_bakalari_rozvrh.sql`. Výchozí (stálý) rozvrh se pak přebírá z Bakalářů; původní se před prvním přepsáním zálohuje do `bakalari_sync.slots_backup`. Stav a ruční spuštění: Administrace → Nastavení → Bakaláři.
+Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAME`, `BAKALARI_S1_PASSWORD` a totéž pro `S2` – žákovské účty obou skupin, jen na serveru (ve Vercelu jako *Sensitive*). Vyžaduje migrace `20261208000015_bakalari.sql`, `…16_bakalari_priorita.sql`, `…17_bakalari_rozvrh.sql` a `20261209000018_bakalari_tiche_zmeny.sql`. Server školy odmítá dotazy z Vercelu, proto jdou přes prostředníka na českém hostingu (`bakalari-proxy/`, proměnné `BAKALARI_PROXY_URL` a `BAKALARI_PROXY_KEY`). Týdny se zobrazují přesně podle aktuálního rozvrhu v Bakalářích; jako změna se označí jen to, co jako změnu mají Bakaláři. Výchozí (stálý) rozvrh se pak přebírá z Bakalářů; původní se před prvním přepsáním zálohuje do `bakalari_sync.slots_backup`. Stav a ruční spuštění: Administrace → Nastavení → Bakaláři.
 
 > Tajný klíč **nikdy** nedávejte do proměnné s prefixem `NEXT_PUBLIC_` ani do klientského kódu.
 

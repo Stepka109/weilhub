@@ -232,7 +232,7 @@ describe("Bakaláři – celý rozvrh", () => {
   it("aktuální týden vs. výchozí rozvrh: hodina navíc, jiná učebna, chybějící hodina, akce", () => {
     const parsed = parseTimetable(
       timetable([
-        // Po 1. MAT v jiné učebně než ve výchozím, ale Bakaláři to jako změnu neoznačili – beze změny
+        // Po 1. MAT v jiné učebně než ve výchozím, Bakaláři to jako změnu neoznačili – tichá změna
         { day: "2026-12-07", hour: 3, subject: "s1", room: "r1" },
         // Po 3. CJL v jiné učebně (Bakaláři: změna učebny)
         { day: "2026-12-07", hour: 5, subject: "s3", room: "r1", change: { ChangeType: "RoomChanged", Description: "Změna učebny" } },
@@ -246,10 +246,13 @@ describe("Bakaláři – celý rozvrh", () => {
     expect(parsed.workDates).toEqual(["2026-12-07", "2026-12-08"]);
     const changes = diffWithBase({ group: "S1", actual: parsed.actual, workDates: parsed.workDates, slots, config, catalog });
     expect(changes).toEqual([
-      expect.objectContaining({ date: "2026-12-07", lesson: 0, kind: "changed", subjectAbbr: "ZSV", teacher: "Mgr. Vojtěch Hořánek" }),
-      // Po 2. ANG (S1) v Bakalářích není
-      expect.objectContaining({ date: "2026-12-07", lesson: 2, kind: "cancelled", note: "V Bakalářích tato hodina není." }),
-      expect.objectContaining({ date: "2026-12-07", lesson: 3, kind: "changed", subjectAbbr: "CJL", teacher: "", room: "S203" }),
+      // Hodina navíc bez označení změny v Bakalářích – zobrazí se, ale ne jako změna
+      expect.objectContaining({ date: "2026-12-07", lesson: 0, kind: "changed", subjectAbbr: "ZSV", teacher: "Mgr. Vojtěch Hořánek", silent: true }),
+      expect.objectContaining({ date: "2026-12-07", lesson: 1, kind: "changed", room: "S203", silent: true }),
+      // Po 2. ANG (S1) v Bakalářích není – hodina se nezobrazí, bez „odpadá“
+      expect.objectContaining({ date: "2026-12-07", lesson: 2, kind: "cancelled", silent: true }),
+      // Změnu učebny označili Bakaláři – ukáže se jako změna
+      expect.objectContaining({ date: "2026-12-07", lesson: 3, kind: "changed", subjectAbbr: "CJL", teacher: "", room: "S203", silent: false }),
       expect.objectContaining({ date: "2026-12-08", lesson: 1, kind: "event", title: "Exkurze" }),
     ]);
   });

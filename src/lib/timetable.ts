@@ -56,6 +56,8 @@ export interface Override {
   note: string | null;
   /** Barva ohraničení odpadlé hodiny */
   accent?: "red" | "green";
+  /** Podle aktuálního rozvrhu Bakalářů, ale bez označení změny */
+  silent?: boolean;
   study_group?: SlotGroup;
 }
 
@@ -152,6 +154,23 @@ export function effectiveCell(day: number, lesson: number, base: Slot | null, ov
   };
   if (!override) return cell;
   const note = clean(override.note);
+
+  // Tichá změna z Bakalářů: hodina vypadá přesně jako v Bakalářích, bez označení změny
+  if (override.silent) {
+    if (override.kind === "cancelled") return { ...cell, status: "empty", code: "", name: "", teacher: "", room: "" };
+    if (override.kind === "changed" || override.kind === "new") {
+      const code = clean(override.subject_code) || cell.code;
+      return {
+        ...cell,
+        status: "default",
+        code,
+        name: clean(override.subject_name) || (code === cell.code ? cell.name : code),
+        teacher: clean(override.teacher) || cell.teacher,
+        room: clean(override.room) || cell.room,
+        note,
+      };
+    }
+  }
 
   switch (override.kind) {
     case "cancelled":

@@ -141,6 +141,11 @@ describe("rozvrh se střídáním týdnů", () => {
     const room = effectiveCell(1, 1, base, ov({ kind: "changed", subject_code: "EKA", room: "N206" }));
     expect(room).toMatchObject({ status: "roomchanged", room: "N206" });
     expect(effectiveCell(1, 2, null, ov({ kind: "new", subject_code: "HDW" })).status).toBe("new");
+    // Tichá změna z Bakalářů: podle aktuálního rozvrhu, ale bez označení změny
+    const quiet = effectiveCell(1, 1, base, ov({ kind: "changed", subject_code: "EKA", room: "N206", silent: true }));
+    expect(quiet).toMatchObject({ status: "default", room: "N206" });
+    expect(effectiveCell(1, 1, base, ov({ kind: "cancelled", silent: true })).status).toBe("empty");
+    expect(effectiveCell(1, 2, null, ov({ kind: "new", subject_code: "HDW", silent: true })).status).toBe("default");
     expect(effectiveCell(1, 1, base, ov({ kind: "cancelled" })).status).toBe("cancelled");
     expect(effectiveCell(1, 1, null, ov({ kind: "cancelled" })).status).toBe("empty");
     expect(effectiveCell(1, 1, base, ov({ kind: "cancelled", accent: "green" })).override?.accent).toBe("green");

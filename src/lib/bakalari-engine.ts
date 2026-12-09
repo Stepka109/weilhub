@@ -598,7 +598,7 @@ async function loadIgnored(db: SupabaseClient): Promise<Set<string>> {
   return new Set((data ?? []).map((r: { kind: string; key: string }) => `${r.kind}:${r.key}`));
 }
 
-const FIELDS = ["kind", "subject_code", "subject_name", "title", "teacher", "room", "note"] as const;
+const FIELDS = ["kind", "subject_code", "subject_name", "title", "teacher", "room", "note", "silent"] as const;
 type ExistingOverride = OverrideRow & { id: string; source: string; updated_by: string | null };
 const position = (r: Pick<OverrideRow, "week_start" | "day_of_week" | "lesson_number">) => `${r.week_start}|${r.day_of_week}|${r.lesson_number}`;
 const keyOf = (r: OverrideRow) => `${position(r)}|${r.study_group}`;
@@ -608,7 +608,7 @@ const ownedBySync = (r: { source: string; updated_by: string | null }) => r.sour
 async function applyOverrides(db: SupabaseClient, weeks: string[], desired: OverrideRow[]) {
   const { data, error } = await db
     .from("timetable_overrides")
-    .select("id, week_start, day_of_week, lesson_number, study_group, kind, subject_code, subject_name, title, teacher, room, note, source, updated_by")
+    .select("id, week_start, day_of_week, lesson_number, study_group, kind, subject_code, subject_name, title, teacher, room, note, silent, source, updated_by")
     .in("week_start", weeks);
   if (error) throw error;
   const existing = (data ?? []) as ExistingOverride[];
@@ -634,12 +634,12 @@ async function applyOverrides(db: SupabaseClient, weeks: string[], desired: Over
       const { error: e } = await db.from("timetable_overrides").update(pick(row)).eq("id", prev.id);
       if (e) throw e;
       updated++;
-      if (prev.kind !== row.kind || prev.subject_code !== row.subject_code) changed.push(row);
+      if (!row.silent && (prev.kind !== row.kind || prev.subject_code !== row.subject_code || prev.silent)) changed.push(row);
     } else {
       const { error: e } = await db.from("timetable_overrides").insert({ ...row, source: "bakalari" });
       if (e) throw e;
       inserted++;
-      changed.push(row);
+      if (!row.silent) changed.push(row);
     }
   }
   return { inserted, updated, deleted: toDelete.length, changed };
