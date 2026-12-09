@@ -62,7 +62,10 @@ class BakalariError extends Error {}
  * nastavený BAKALARI_PROXY_URL, jde dotaz přes prostředníka na českém
  * hostingu (bakalari-proxy/bakalari.php), zamčeného klíčem BAKALARI_PROXY_KEY.
  */
-function bakFetch(path: string, init: RequestInit): Promise<Response> {
+/** Cookies od hostingu prostředníka (např. přístup k náhledové adrese) – jen v paměti serveru. */
+const proxyCookies = new Map<string, string>();
+
+async function bakFetch(path: string, init: RequestInit): Promise<Response> {
   const proxy = process.env.BAKALARI_PROXY_URL?.trim();
   const key = process.env.BAKALARI_PROXY_KEY?.trim();
   if (!proxy || !key) return fetch(`${BAKALARI_URL}${path}`, init);
@@ -75,7 +78,20 @@ function bakFetch(path: string, init: RequestInit): Promise<Response> {
   // Adresa prostředníka může mít vlastní parametry (např. náhledová adresa hostingu)
   const url = new URL(proxy);
   url.searchParams.set("p", path);
-  return fetch(url, { ...init, headers });
+  if (proxyCookies.size) headers.set("Cookie", [...proxyCookies].map(([k, v]) => `${k}=${v}`).join("; "));
+  const res = await fetch(url, { ...init, headers, redirect: "manual" });
+  for (const line of res.headers.getSetCookie()) {
+    const [pair] = line.split(";");
+    const i = pair.indexOf("=");
+    if (i > 0) proxyCookies.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+  }
+  // Přesměrování (např. po nastavení cookie) – zopakovat s cookies, nejvýš jednou
+  if (res.status >= 300 && res.status < 400) {
+    const retry = new Headers(headers);
+    retry.set("Cookie", [...proxyCookies].map(([k, v]) => `${k}=${v}`).join("; "));
+    return fetch(url, { ...init, headers: retry });
+  }
+  return res;
 }
 
 async function login(account: Account): Promise<string> {
