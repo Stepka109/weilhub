@@ -7,9 +7,9 @@ import {
   Crown,
   FileCheck,
   FolderOpen,
+  GraduationCap,
   House,
   LayoutDashboard,
-  Link2,
   Megaphone,
   NotebookPen,
   UtensilsCrossed,
@@ -40,8 +40,7 @@ export const PORTAL_NAV: NavItem[] = [
   { href: "/kalendar", label: "Kalendář", icon: CalendarRange, anim: "pop", prefix: true },
   { href: "/oznameni", label: "Oznámení", icon: Bell, anim: "bell", prefix: true },
   { href: "/jidelna", label: "Jídelna", icon: UtensilsCrossed, anim: "wiggle", prefix: true },
-  { href: "/hlasovani", label: "Hlasování", icon: Vote, anim: "pop", prefix: true },
-  { href: "/odkazy", label: "Důležité odkazy", icon: Link2, anim: "wiggle", prefix: true },
+  { href: "/znamky", label: "Známky", icon: GraduationCap, anim: "pop", prefix: true },
 ];
 
 export const MOBILE_PRIMARY = ["/", "/testy", "/ukoly", "/rozvrh"];
@@ -57,7 +56,6 @@ export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
   { href: "/admin/akce", label: "Akce a volné dny", icon: CalendarRange, anim: "pop", prefix: true },
   { href: "/admin/oznameni", label: "Oznámení", icon: Megaphone, anim: "wiggle", prefix: true },
   { href: "/admin/hlasovani", label: "Hlasování", icon: Vote, anim: "pop", prefix: true },
-  { href: "/admin/odkazy", label: "Odkazy", icon: Link2, anim: "wiggle", prefix: true },
   { href: "/admin/uzivatele", label: "Uživatelé", icon: Users, anim: "bounce", prefix: true, adminOnly: true },
   { href: "/admin/podporovatele", label: "Podporovatelé", icon: Crown, anim: "pop", prefix: true, adminOnly: true },
   { href: "/admin/nastaveni", label: "Nastavení", icon: Settings, anim: "spin", prefix: true, adminOnly: true },

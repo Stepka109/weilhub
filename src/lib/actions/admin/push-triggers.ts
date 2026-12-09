@@ -54,7 +54,7 @@ export function notifyPublished(supabase: SupabaseClient, table: PushTable, id: 
     } else if (table === "polls") {
       const { data: p } = await supabase.from("polls").select("question").eq("id", id).maybeSingle();
       if (!p) return;
-      await notify(supabase, "announcements", { title: "Nové hlasování", body: p.question, url: "/hlasovani", tag: `anketa-${id}` });
+      await notify(supabase, "announcements", { title: "Nové hlasování", body: p.question, url: "/oznameni#hlasovani", tag: `anketa-${id}` });
     } else {
       const { data: n } = await supabase.from("announcements").select("title, body, kind, event_date, event_time").eq("id", id).maybeSingle();
       if (!n) return;

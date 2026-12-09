@@ -1,11 +1,12 @@
-import { CalendarDays, Megaphone, Pin } from "lucide-react";
+import { CalendarDays, Megaphone, Pin, Vote } from "lucide-react";
+import { PollCard } from "@/components/portal/poll-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { NOTICE_KIND, NoticeDateTile, isDated, noticeRelative, noticeWhen } from "@/components/portal/notice-meta";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getAnnouncements, getReadAnnouncementIds } from "@/lib/data/portal";
+import { getAnnouncements, getPolls, getReadAnnouncementIds } from "@/lib/data/portal";
 import { formatDateTime, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { Announcement } from "@/lib/types";
@@ -14,7 +15,9 @@ export const metadata = { title: "Oznámení" };
 
 export default async function AnnouncementsPage() {
   const user = await requireUser();
-  const [items, read] = await Promise.all([getAnnouncements(), getReadAnnouncementIds(user.id)]);
+  const [items, read, polls] = await Promise.all([getAnnouncements(), getReadAnnouncementIds(user.id), getPolls(user.id)]);
+  const openPolls = polls.filter((p) => p.open);
+  const closedPolls = polls.filter((p) => !p.open);
   const unread = items.filter((a) => !read.has(a.id)).map((a) => a.id);
   // Otevřením stránky se oznámení počítají jako přečtená (přehled aktivity);
   // značka „Nové“ zůstane vidět do příští návštěvy
@@ -43,6 +46,17 @@ export default async function AnnouncementsPage() {
         description={unread.length ? `Nová: ${unread.length}` : undefined}
       />
 
+      {openPolls.length > 0 && (
+        <section id="hlasovani" aria-labelledby="hlasovani-nadpis" className="mb-8 scroll-mt-24 space-y-3">
+          <h2 id="hlasovani-nadpis" className="flex items-center gap-2 text-lg font-semibold text-ink">
+            <Vote className="size-5 text-primary" aria-hidden /> Hlasování
+          </h2>
+          {openPolls.map((p) => (
+            <PollCard key={p.id} poll={p} highlight={!p.myVote} />
+          ))}
+        </section>
+      )}
+
       {upcoming.length > 0 && (
         <section aria-labelledby="co-se-chysta" className="mb-8">
           <h2 id="co-se-chysta" className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink">
@@ -58,7 +72,7 @@ export default async function AnnouncementsPage() {
         </section>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 && polls.length === 0 ? (
         <Card>
           <EmptyState icon={Megaphone} title="Zatím žádná oznámení" description="Důležité informace pro třídu se objeví tady." />
         </Card>
@@ -79,6 +93,19 @@ export default async function AnnouncementsPage() {
             </ul>
           </section>
         )
+      )}
+
+      {closedPolls.length > 0 && (
+        <details id={openPolls.length ? undefined : "hlasovani"} className="group mt-8 scroll-mt-24">
+          <summary className="cursor-pointer list-none text-lg font-semibold text-ink marker:hidden">
+            Uzavřená hlasování <span className="text-base font-normal text-muted">({closedPolls.length})</span>
+          </summary>
+          <div className="mt-3 space-y-3">
+            {closedPolls.map((p) => (
+              <PollCard key={p.id} poll={p} />
+            ))}
+          </div>
+        </details>
       )}
     </>
   );

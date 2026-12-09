@@ -5,6 +5,7 @@
 
 export const DASHBOARD_TILES = [
   { key: "rozvrh", href: "/rozvrh", label: "Rozvrh" },
+  { key: "znamky", href: "/znamky", label: "Známky" },
   { key: "ukoly", href: "/ukoly", label: "Úkoly" },
   { key: "testy", href: "/testy", label: "Testy" },
   { key: "materialy", href: "/materialy", label: "Materiály" },
@@ -13,8 +14,6 @@ export const DASHBOARD_TILES = [
   { key: "kalendar", href: "/kalendar", label: "Kalendář" },
   { key: "jidelna", href: "/jidelna", label: "Jídelna" },
   { key: "oznameni", href: "/oznameni", label: "Oznámení" },
-  { key: "hlasovani", href: "/hlasovani", label: "Hlasování" },
-  { key: "odkazy", href: "/odkazy", label: "Odkazy" },
 ] as const;
 
 export const DASHBOARD_CARDS = [
