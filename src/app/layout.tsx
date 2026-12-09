@@ -36,7 +36,7 @@ export const viewport: Viewport = {
   themeColor: DARK_MODE_ENABLED
     ? [
         { media: "(prefers-color-scheme: light)", color: "#1B3A6B" },
-        { media: "(prefers-color-scheme: dark)", color: "#0D1626" },
+        { media: "(prefers-color-scheme: dark)", color: "#121212" },
       ]
     : "#1B3A6B",
   width: "device-width",
