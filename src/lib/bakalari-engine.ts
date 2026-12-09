@@ -68,9 +68,10 @@ function bakFetch(path: string, init: RequestInit): Promise<Response> {
   if (!proxy || !key) return fetch(`${BAKALARI_URL}${path}`, init);
   const headers = new Headers(init.headers);
   headers.set("X-WeilHub-Key", key);
-  // Některé hostingy hlavičku Authorization do PHP nepředají – pošle se i zvlášť
+  // Token jen ve vlastní hlavičce – s Authorization dotaz zastaví ochrana hostingu (WEDOS.protection)
   const auth = headers.get("Authorization");
   if (auth) headers.set("X-Bak-Auth", auth);
+  headers.delete("Authorization");
   // Adresa prostředníka může mít vlastní parametry (např. náhledová adresa hostingu)
   const url = new URL(proxy);
   url.searchParams.set("p", path);
@@ -85,6 +86,9 @@ async function login(account: Account): Promise<string> {
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
   });
+  if (res.status === 401 && (await res.clone().text()).includes("You will be let in shortly")) {
+    throw new BakalariError(`Přihlášení účtu ${account.group} zastavila ochrana hostingu (WEDOS.protection).`);
+  }
   if (res.status === 400 || res.status === 401) {
     throw new BakalariError(`Přihlášení účtu ${account.group} do Bakalářů se nezdařilo (špatné jméno nebo heslo?).`);
   }
@@ -154,6 +158,7 @@ function errorText(e: unknown): string {
 async function errorDetail(res: Response) {
   try {
     const text = await res.text();
+    if (text.includes("You will be let in shortly")) return "dotaz zastavila ochrana hostingu (WEDOS.protection), k Bakalářům se nedostal";
     let msg = text;
     try {
       const json = JSON.parse(text) as Record<string, unknown>;
