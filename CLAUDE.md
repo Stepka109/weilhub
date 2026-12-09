@@ -5,8 +5,16 @@
 ## Nahrávání na web
 Vercel nasazuje web automaticky z větve `main`. Do `main` nahrávej jen po
 výslovném schválení Štěpána. Předtím vždy spusť `npm run check` a napiš,
-co se mění. Změny databáze (nové migrace) spouští Štěpán sám v SQL Editoru
-Supabase – vždy mu napiš, co a kdy (před nasazením kódu).
+co se mění.
+
+## Databáze (Supabase)
+Claude má přístup k databázi přes Supabase Management API (projekt
+`odomiexahzuzpispaoyp`, dotazy na `/v1/projects/<ref>/database/query`).
+- Čtení (select, `read_only: true`) smí kdykoli při hledání chyb.
+- Cokoli, co databázi mění (migrace, update, delete, insert), spustí Claude
+  až po výslovném schválení Štěpána – předtím napíše, co přesně spustí a proč.
+- Migrace se spouštějí před nasazením kódu, který je potřebuje.
+- Přístupové tokeny (Supabase, Vercel) nikdy nepatří do chatu ani do repozitáře.
 
 ## Klíčové slovo „novinky“
 Když někdo napíše samotné slovo **novinky** (jako celou zprávu):
