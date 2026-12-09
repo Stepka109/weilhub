@@ -7,6 +7,7 @@ import {
   Bell,
   ChevronsLeft,
   ChevronsRight,
+  HeartHandshake,
   LayoutGrid,
   LogOut,
   Search,
@@ -229,6 +230,14 @@ export function AppShell({
             </button>
 
             <div className="flex items-center gap-1 sm:gap-1.5 lg:ml-auto">
+              <Link
+                href="/podpora"
+                className="group flex h-10 items-center gap-2 rounded-full border border-line bg-card px-2.5 text-sm font-semibold text-slate-ink shadow-card transition-colors hover:text-primary sm:h-11 sm:px-3.5"
+                aria-label="Podpořit projekt"
+              >
+                <AnimatedIcon icon={HeartHandshake} animation="wiggle" className="size-5 text-primary" />
+                <span className="hidden xl:inline">Podpořit projekt</span>
+              </Link>
               <WhatsNew seen={user.newsSeen} />
               <ThemeToggle />
               <Link

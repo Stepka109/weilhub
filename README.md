@@ -69,6 +69,8 @@ Vyplňte `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a `N
 
 Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAME`, `BAKALARI_S1_PASSWORD` a totéž pro `S2` – žákovské účty obou skupin, jen na serveru (ve Vercelu jako *Sensitive*). Vyžaduje migrace `20261208000015_bakalari.sql`, `…16_bakalari_priorita.sql`, `…17_bakalari_rozvrh.sql` a `20261209000018_bakalari_tiche_zmeny.sql`. Server školy odmítá dotazy z Vercelu, proto jdou přes prostředníka na českém hostingu (`bakalari-proxy/`, proměnné `BAKALARI_PROXY_URL` a `BAKALARI_PROXY_KEY`). Týdny se zobrazují přesně podle aktuálního rozvrhu v Bakalářích; jako změna se označí jen to, co jako změnu mají Bakaláři. Výchozí (stálý) rozvrh se pak přebírá z Bakalářů; původní se před prvním přepsáním zálohuje do `bakalari_sync.slots_backup`. Stav a ruční spuštění: Administrace → Nastavení → Bakaláři.
 
+Stránka **Podpořit projekt** (`/podpora`, tlačítko vpravo nahoře): `PODPORA_UCET` (číslo účtu, IBAN a QR Platba se dopočítají), nepovinně `PODPORA_PRIJEMCE`, `PODPORA_ZPRAVA`, `PODPORA_TEXT`, `PODPORA_IBAN`. Bez `PODPORA_UCET` stránka ukáže, že údaje zatím nejsou nastavené.
+
 > Tajný klíč **nikdy** nedávejte do proměnné s prefixem `NEXT_PUBLIC_` ani do klientského kódu.
 
 ### 4. Spuštění
