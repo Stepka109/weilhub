@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
+  Crown,
   FileCheck,
   FolderOpen,
   House,
@@ -58,6 +59,7 @@ export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
   { href: "/admin/hlasovani", label: "Hlasování", icon: Vote, anim: "pop", prefix: true },
   { href: "/admin/odkazy", label: "Odkazy", icon: Link2, anim: "wiggle", prefix: true },
   { href: "/admin/uzivatele", label: "Uživatelé", icon: Users, anim: "bounce", prefix: true, adminOnly: true },
+  { href: "/admin/podporovatele", label: "Podporovatelé", icon: Crown, anim: "pop", prefix: true, adminOnly: true },
   { href: "/admin/nastaveni", label: "Nastavení", icon: Settings, anim: "spin", prefix: true, adminOnly: true },
 ];
 

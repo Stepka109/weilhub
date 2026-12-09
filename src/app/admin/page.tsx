@@ -40,6 +40,8 @@ const ENTITY: Record<string, string> = {
   invitations: "Pozvánka",
   app_settings: "Nastavení",
   profiles: "Uživatel",
+  donations: "Příspěvek",
+  feedback: "Zpětná vazba",
 };
 const ACTION: Record<string, string> = { insert: "vytvořil(a)", update: "upravil(a)", delete: "smazal(a)" };
 

@@ -689,3 +689,23 @@ describe("zpětná vazba", () => {
     expect(await count("select 1 from public.feedback")).toBe(0);
   });
 });
+
+describe("podporovatelé", () => {
+  it("jen admin zapisuje a vidí příspěvky; korunku (datum) doplní databáze", async () => {
+    await asUser(db, studentId);
+    await expect(db.query("insert into public.donations (user_id, amount) values ($1, 100)", [studentId])).rejects.toThrow();
+    await expect(db.query("update public.profiles set supporter_since = '2026-01-01' where id = $1", [studentId])).rejects.toThrow();
+
+    await asUser(db, adminId);
+    await db.query("insert into public.donations (user_id, amount, donated_on) values ($1, 100, '2026-12-01'), ($1, 50, '2026-11-15')", [studentId]);
+    await asUser(db, editorId);
+    expect(await count("select 1 from public.donations")).toBe(0);
+    const seen = await db.query<{ supporter_since: string }>("select supporter_since::text from public.profiles where id = $1", [studentId]);
+    expect(seen.rows[0].supporter_since).toBe("2026-11-15");
+
+    await asUser(db, adminId);
+    await db.query("delete from public.donations where user_id = $1", [studentId]);
+    const after = await db.query<{ supporter_since: string | null }>("select supporter_since from public.profiles where id = $1", [studentId]);
+    expect(after.rows[0].supporter_since).toBeNull();
+  });
+});

@@ -18,6 +18,8 @@ export interface Profile {
   preferences: UserPreferences;
   approved_at: string | null;
   created_at: string;
+  /** Datum první podpory projektu (korunka), jinak null */
+  supporter_since?: string | null;
 }
 
 export interface UserPreferences {

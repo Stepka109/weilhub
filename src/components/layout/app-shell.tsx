@@ -41,6 +41,7 @@ export interface ShellUser {
   role: AppRole;
   /** Poslední odkliknuté novinky (ikonka „i“ v liště) */
   newsSeen?: string;
+  supporter?: boolean;
 }
 
 const ROLE_LABEL: Record<AppRole, string> = { admin: "Administrátor", editor: "Editor", student: "Student" };
@@ -268,7 +269,7 @@ export function AppShell({
                   className="flex items-center gap-2.5 rounded-full p-0.5 transition-colors hover:bg-card lg:pr-3"
                   aria-label="Uživatelské menu"
                 >
-                  <UserAvatar name={user.name} path={user.avatarPath} />
+                  <UserAvatar name={user.name} path={user.avatarPath} supporter={user.supporter} />
                   <span className="hidden max-w-36 text-left lg:block">
                     <span className="block truncate text-sm font-semibold text-ink">{user.name}</span>
                     <span className="block text-xs text-muted">{ROLE_LABEL[user.role]}</span>

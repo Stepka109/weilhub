@@ -17,6 +17,7 @@ export default async function PortalLayout({ children }: { children: React.React
       user={{
         name: user.profile.display_name,
         avatarPath: user.profile.avatar_path,
+        supporter: !!user.profile.supporter_since,
         role: user.profile.role,
         newsSeen: user.profile.preferences?.newsSeen,
       }}

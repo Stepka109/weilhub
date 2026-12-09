@@ -143,7 +143,7 @@ export function UsersManager({
           <ul className="px-3 pt-3 pb-4">
             {pendingUsers.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-bg">
-                <UserAvatar name={u.display_name} path={u.avatar_path} className="size-9" />
+                <UserAvatar name={u.display_name} path={u.avatar_path} supporter={!!u.supporter_since} className="size-9" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-ink">{u.display_name}</span>
                   <span className="block truncate text-sm text-muted">
@@ -176,7 +176,7 @@ export function UsersManager({
               <Tr key={u.id}>
                 <Td>
                   <span className="flex items-center gap-3">
-                    <UserAvatar name={u.display_name} path={u.avatar_path} className="size-9" />
+                    <UserAvatar name={u.display_name} path={u.avatar_path} supporter={!!u.supporter_since} className="size-9" />
                     <span className="min-w-0">
                       <span className="block font-medium text-ink">
                         {u.display_name} {u.id === meId && <span className="text-xs text-muted">(vy)</span>}
