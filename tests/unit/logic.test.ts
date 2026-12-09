@@ -51,7 +51,10 @@ describe("rozvrh se střídáním týdnů", () => {
     const mark = (kind: "test" | "assignment", subjectAbbr: string, subjectName: string, date = "2026-10-12") =>
       ({ kind, id: subjectAbbr, title: "x", date, subjectAbbr, subjectName, href: "/" });
     const placed = placeMarks(week, [mark("test", "CHE", "Chemie"), mark("assignment", "Ch", "Chemie"), mark("test", "M", "Matematika")]);
-    expect(placed.get("2026-10-12:3:all")?.map((m) => m.kind)).toEqual(["test", "assignment"]);
+    // U jedné hodiny jen jednou: test má přednost před úkolem ze stejné hodiny
+    expect(placed.get("2026-10-12:3:all")?.map((m) => m.kind)).toEqual(["test"]);
+    const twice = placeMarks(week, [mark("assignment", "CHE", "Chemie"), { ...mark("assignment", "Ch", "Chemie"), id: "dup" }]);
+    expect(twice.get("2026-10-12:3:all")).toHaveLength(1);
     expect(placed.has("2026-10-12:4:all")).toBe(false);
     expect(placed.size).toBe(1);
     expect(markMatchesCell({ subjectAbbr: "ČJ", subjectName: "Český jazyk" }, { code: "CJL", name: "Český jazyk a literatura" })).toBe(true);

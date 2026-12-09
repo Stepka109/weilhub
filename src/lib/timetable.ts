@@ -402,7 +402,25 @@ export function placeMarks(week: TimetableWeek, marks: TimetableMark[]): Map<str
       placed.set(key, [...(placed.get(key) ?? []), mark]);
     }
   }
+  for (const [key, list] of placed) placed.set(key, dedupeMarks(list));
   return placed;
+}
+
+/**
+ * U jedné hodiny jen jednou: když je tu test, úkol ze stejné hodiny se
+ * neukazuje (bývá to stejná věc zadaná dvakrát – ručně a z Bakalářů);
+ * stejně pojmenované záznamy stejného druhu se slučují.
+ */
+function dedupeMarks(list: TimetableMark[]): TimetableMark[] {
+  const hasTest = list.some((m) => m.kind === "test");
+  const seen = new Set<string>();
+  return list.filter((m) => {
+    if (hasTest && m.kind === "assignment") return false;
+    const k = `${m.kind}:${normSubject(m.title)}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /**
