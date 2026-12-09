@@ -10,6 +10,7 @@ import {
   HeartHandshake,
   LayoutGrid,
   LogOut,
+  MessageSquareText,
   Search,
   Settings,
   ShieldCheck,
@@ -231,8 +232,17 @@ export function AppShell({
 
             <div className="flex items-center gap-1 sm:gap-1.5 lg:ml-auto">
               <Link
+                href="/zpetna-vazba"
+                className="group hidden h-10 items-center gap-2 rounded-full border border-line bg-card px-2.5 text-sm font-semibold text-slate-ink shadow-card transition-colors hover:text-primary sm:flex sm:h-11 sm:px-3.5"
+                aria-label="Máte problém, nápad nebo zpětnou vazbu?"
+                title="Máte problém, nápad nebo zpětnou vazbu?"
+              >
+                <AnimatedIcon icon={MessageSquareText} animation="wiggle" className="size-5 text-primary" />
+                <span className="hidden xl:inline">Problém / nápad</span>
+              </Link>
+              <Link
                 href="/podpora"
-                className="group flex h-10 items-center gap-2 rounded-full border border-line bg-card px-2.5 text-sm font-semibold text-slate-ink shadow-card transition-colors hover:text-primary sm:h-11 sm:px-3.5"
+                className="group hidden h-10 items-center gap-2 rounded-full border border-line bg-card px-2.5 text-sm font-semibold text-slate-ink shadow-card transition-colors hover:text-primary sm:flex sm:h-11 sm:px-3.5"
                 aria-label="Podpořit projekt"
               >
                 <AnimatedIcon icon={HeartHandshake} animation="wiggle" className="size-5 text-primary" />
@@ -274,6 +284,17 @@ export function AppShell({
                   <DropdownMenuItem asChild>
                     <Link href="/nastaveni">
                       <Settings /> Nastavení
+                    </Link>
+                  </DropdownMenuItem>
+                  {/* Na telefonu se tlačítka z lišty nevejdou – jsou tady */}
+                  <DropdownMenuItem asChild className="sm:hidden">
+                    <Link href="/zpetna-vazba">
+                      <MessageSquareText /> Problém / nápad
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="sm:hidden">
+                    <Link href="/podpora">
+                      <HeartHandshake /> Podpořit projekt
                     </Link>
                   </DropdownMenuItem>
                   {isStaff && (

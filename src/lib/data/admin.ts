@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { todayIso } from "@/lib/dates";
+import type { FeedbackItem } from "@/lib/feedback";
 import type {
   Announcement,
   Assignment,
@@ -246,4 +247,16 @@ export async function getAdminPolls(): Promise<AdminPoll[]> {
       };
     }),
   );
+}
+
+/** Zpětná vazba od uživatelů (RLS: jen administrátoři). Nevyřízené první. */
+export async function getFeedback(limit = 50): Promise<FeedbackItem[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("feedback")
+    .select("*")
+    .order("resolved", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as FeedbackItem[];
 }

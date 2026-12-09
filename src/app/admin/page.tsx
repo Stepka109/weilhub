@@ -6,6 +6,7 @@ import {
   FilePlus2,
   FolderOpen,
   History,
+  MessageSquareText,
   Megaphone,
   NotebookPen,
   Plus,
@@ -16,7 +17,8 @@ import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { AnimatedIcon } from "@/components/icons/animated-icon";
 import { StatCard, StatusBadge } from "@/components/admin/common";
 import { requireStaff } from "@/lib/auth";
-import { getAdminMaterials, getAdminStats, getAuditLogs } from "@/lib/data/admin";
+import { getAdminMaterials, getAdminStats, getAuditLogs, getFeedback } from "@/lib/data/admin";
+import { FeedbackInbox } from "@/components/admin/feedback-inbox";
 import { formatDateTime } from "@/lib/dates";
 
 export const metadata = { title: "Přehled" };
@@ -53,11 +55,13 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const user = await requireStaff();
   const sp = await searchParams;
   const isAdmin = user.profile.role === "admin";
-  const [stats, recent, logs] = await Promise.all([
+  const [stats, recent, logs, feedback] = await Promise.all([
     getAdminStats(),
     getAdminMaterials(8),
     isAdmin ? getAuditLogs(12) : Promise.resolve([]),
+    isAdmin ? getFeedback(50) : Promise.resolve([]),
   ]);
+  const openFeedback = feedback.filter((f) => !f.resolved).length;
   const drafts = recent.filter((m) => m.status === "draft");
 
   return (
@@ -89,6 +93,17 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           </Link>
         ))}
       </section>
+
+      {isAdmin && (
+        <Card className="mt-6">
+          <CardHeader
+            title="Zprávy od uživatelů"
+            description={openFeedback ? `Nevyřízené: ${openFeedback}` : "Chyby, nápady a zpětná vazba. Vidí je jen administrátoři."}
+            icon={<MessageSquareText className="size-5 text-muted" aria-hidden />}
+          />
+          <FeedbackInbox items={feedback} />
+        </Card>
+      )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card>

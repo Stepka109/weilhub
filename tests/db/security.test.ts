@@ -654,3 +654,38 @@ describe("Bakaláři", () => {
     expect(await count("select 1 from public.bakalari_ignored")).toBe(0);
   });
 });
+
+describe("zpětná vazba", () => {
+  it("student pošle zprávu za sebe, odesílatele doplní databáze", async () => {
+    await asUser(db, studentId);
+    await db.query("insert into public.feedback (kind, message, user_id, author_name) values ('bug', 'Nejde rozvrh', $1, 'Podvrh')", [adminId]);
+    // Student zprávy nevidí (ani svoje)
+    expect(await count("select 1 from public.feedback")).toBe(0);
+    await asUser(db, adminId);
+    const rows = await db.query<{ user_id: string; author_name: string; author_email: string; author_role: string }>(
+      "select user_id, author_name, author_email, author_role from public.feedback",
+    );
+    expect(rows.rows).toEqual([{ user_id: studentId, author_name: "Jana N.", author_email: "student@test.cz", author_role: "student" }]);
+  });
+
+  it("editor zprávy nevidí, neschválený ani nepřihlášený nic nepošle", async () => {
+    await asUser(db, editorId);
+    expect(await count("select 1 from public.feedback")).toBe(0);
+    await asUser(db, pendingId);
+    await expect(db.query("insert into public.feedback (message) values ('Ahoj ahoj')")).rejects.toThrow();
+    await asAnon(db);
+    await expect(db.query("insert into public.feedback (message) values ('Ahoj ahoj')")).rejects.toThrow();
+  });
+
+  it("jen admin označí zprávu jako vyřízenou a smaže ji", async () => {
+    await asUser(db, editorId);
+    await db.query("update public.feedback set resolved = true");
+    await db.query("delete from public.feedback");
+    await asUser(db, adminId);
+    expect(await count("select 1 from public.feedback where not resolved")).toBe(1);
+    await db.query("update public.feedback set resolved = true");
+    expect(await count("select 1 from public.feedback where resolved")).toBe(1);
+    await db.query("delete from public.feedback");
+    expect(await count("select 1 from public.feedback")).toBe(0);
+  });
+});
