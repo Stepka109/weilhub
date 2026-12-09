@@ -90,9 +90,9 @@ export function LessonCountdown({ date, lessons }: { date: string; lessons: Widg
   return (
     <Link
       href="/rozvrh"
-      className="mt-4 inline-flex max-w-full items-start gap-2 rounded-2xl border border-[#ffd29a] bg-[#fff6eb] px-3.5 py-2 text-sm text-ink transition-colors hover:bg-[#ffecd4]"
+      className="mt-4 inline-flex max-w-full items-start gap-2 rounded-2xl border border-orange-ink/25 bg-orange px-3.5 py-2 text-sm text-ink transition-colors hover:border-orange-ink/50"
     >
-      <Clock3 className="mt-0.5 size-4 shrink-0 text-[#c86a00]" aria-hidden />
+      <Clock3 className="mt-0.5 size-4 shrink-0 text-orange-ink" aria-hidden />
       <span>{text}</span>
     </Link>
   );
