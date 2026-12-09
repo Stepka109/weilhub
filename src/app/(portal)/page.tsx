@@ -220,9 +220,14 @@ export default async function DashboardPage() {
         </Link>
       ))}
 
-      {/* Dlaždice sekcí */}
+      {/* Karty */}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {layout.cards.map((key) => (cards[key] ? <React.Fragment key={key}>{cards[key]}</React.Fragment> : null))}
+      </div>
+
+      {/* Dlaždice sekcí – pod kartami, kompaktnější */}
       {layout.tiles.length > 0 && (
-        <nav aria-label="Sekce" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+        <nav aria-label="Sekce" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
           {layout.tiles.map((key) => {
             const tile = DASHBOARD_TILES.find((t) => t.key === key)!;
             const Icon = PORTAL_NAV.find((n) => n.href === tile.href)?.icon ?? LayoutGrid;
@@ -231,10 +236,10 @@ export default async function DashboardPage() {
               <Link
                 key={key}
                 href={tile.href}
-                className="group relative flex aspect-[1/0.92] flex-col items-center justify-center gap-2.5 rounded-card border border-line bg-card px-2 text-center transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25 active:translate-y-0"
+                className="group relative flex flex-col items-center justify-center gap-1.5 py-4 rounded-card border border-line bg-card px-2 text-center transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25 active:translate-y-0"
               >
-                <span className="grid size-14 place-items-center rounded-2xl text-ink transition-colors group-hover:bg-accent/30 sm:size-16">
-                  <Icon className="size-8 sm:size-9" strokeWidth={1.5} aria-hidden />
+                <span className="grid size-12 place-items-center rounded-2xl text-ink transition-colors group-hover:bg-accent/30">
+                  <Icon className="size-8" strokeWidth={1.5} aria-hidden />
                 </span>
                 <span className="text-[0.9rem] leading-tight font-semibold text-ink">{tile.label}</span>
                 {!!count && (
@@ -248,10 +253,6 @@ export default async function DashboardPage() {
         </nav>
       )}
 
-      {/* Karty */}
-      <div className="columns-1 gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
-        {layout.cards.map((key) => (cards[key] ? <React.Fragment key={key}>{cards[key]}</React.Fragment> : null))}
-      </div>
     </div>
   );
 }
