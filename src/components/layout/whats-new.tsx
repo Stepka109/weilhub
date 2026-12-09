@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Popover } from "radix-ui";
-import { ArrowRight, Bell, CalendarHeart, Clock3, Info, Moon, NotebookPen, Palette, ShieldCheck, Smartphone, UtensilsCrossed, Vote, X } from "lucide-react";
+import { ArrowRight, Bell, CalendarHeart, Clock3, Globe, GraduationCap, HeartHandshake, Info, Moon, NotebookPen, Palette, ShieldCheck, Smartphone, UtensilsCrossed, Vote, X } from "lucide-react";
 import { updatePreferences } from "@/lib/actions/student";
 import { NEWS, type NewsItem } from "@/lib/news";
 
@@ -18,6 +18,9 @@ const ICONS: Record<NewsItem["icon"], typeof Info> = {
   vote: Vote,
   clock: Clock3,
   phone: Smartphone,
+  school: GraduationCap,
+  heart: HeartHandshake,
+  globe: Globe,
 };
 
 /**

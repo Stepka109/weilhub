@@ -6,7 +6,7 @@ import { DARK_MODE_ENABLED } from "./theme";
  * neodklikne (uloží se k účtu v předvolbách jako `newsSeen`).
  */
 export interface NewsItem {
-  icon: "moon" | "bell" | "calendar" | "palette" | "shield" | "notebook" | "utensils" | "vote" | "clock" | "phone";
+  icon: "moon" | "bell" | "calendar" | "palette" | "shield" | "notebook" | "utensils" | "vote" | "clock" | "phone" | "school" | "heart" | "globe";
   title: string;
   text: string;
   href?: string;
@@ -14,9 +14,36 @@ export interface NewsItem {
 }
 
 export const NEWS: { id: string; title: string; items: NewsItem[] } = {
-  id: "2026-12-prosinec",
+  // Datum vydání (YYYY-MM-DD) – ukládá se k účtu jako `newsSeen`
+  id: "2026-12-09",
   title: "Prosincová aktualizace",
   items: [
+    {
+      icon: "school",
+      title: "Rozvrh přímo z Bakalářů",
+      text: "Rozvrh se sám načítá z Bakalářů zvlášť pro S1 a S2 – i s odpadlými hodinami, suplováním, akcemi, exkurzemi a volnými dny. Nově se dělí na Tento týden, Příští týden, Stálý rozvrh a Kalendář.",
+      href: "/rozvrh",
+      cta: "Otevřít rozvrh",
+    },
+    {
+      icon: "clock",
+      title: "Domácí úkoly z Bakalářů",
+      text: "Úkoly zadané v Bakalářích se samy objeví v sekci Úkoly i u hodiny v rozvrhu.",
+      href: "/ukoly",
+      cta: "Zobrazit úkoly",
+    },
+    {
+      icon: "globe",
+      title: "Nová adresa weilhub.cz",
+      text: "WeilHub teď najdeš na weilhub.cz. Stará adresa funguje dál.",
+    },
+    {
+      icon: "heart",
+      title: "Podpořit projekt",
+      text: "WeilHub děláme ve volném čase. Pokud chceš přispět na doménu a hosting, číslo účtu najdeš vpravo nahoře.",
+      href: "/podpora",
+      cta: "Podpořit projekt",
+    },
     {
       icon: "notebook",
       title: "Vlastní poznámkový blok",
