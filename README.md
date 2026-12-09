@@ -71,6 +71,8 @@ Napojení na Bakaláře (změny rozvrhu a domácí úkoly): `BAKALARI_S1_USERNAM
 
 Stránka **Podpořit projekt** (`/podpora`, tlačítko vpravo nahoře): `PODPORA_UCET` (číslo účtu), nepovinně `PODPORA_PRIJEMCE`, `PODPORA_ZPRAVA`, `PODPORA_TEXT`. Bez `PODPORA_UCET` stránka ukáže, že údaje zatím nejsou nastavené.
 
+Zpětná vazba (`/zpetna-vazba`, tlačítko „Problém / nápad“ vpravo nahoře): uživatelé posílají chyby, nápady a připomínky; administrátoři je vidí v Administraci → Přehled (Zprávy od uživatelů). Vyžaduje migraci `20261210000019_zpetna_vazba.sql`.
+
 > Tajný klíč **nikdy** nedávejte do proměnné s prefixem `NEXT_PUBLIC_` ani do klientského kódu.
 
 ### 4. Spuštění
