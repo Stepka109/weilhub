@@ -140,6 +140,13 @@ async function diagnose(token: string) {
   return out.join(", ");
 }
 
+/** Technický popis neočekávané chyby (bez citlivých údajů) – kvůli diagnostice. */
+function errorText(e: unknown): string {
+  if (!(e instanceof Error)) return typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message).slice(0, 200) : "neznámá chyba";
+  const cause = e.cause instanceof Error ? ` – ${(e.cause as Error & { code?: string }).code ?? ""} ${e.cause.message}` : "";
+  return `${e.name}: ${e.message}${cause}`.replace(/\s+/g, " ").slice(0, 300);
+}
+
 /** Krátký výtah z chybové odpovědi Bakalářů (pro diagnostiku). */
 async function errorDetail(res: Response) {
   try {
@@ -202,7 +209,7 @@ export async function runBakalariSyncWith(db: SupabaseClient | null, opts: { for
     await db.from("bakalari_sync").update({ finished_at: new Date().toISOString(), ok: true, message, stats }).eq("id", true);
     return { ok: true, message };
   } catch (e) {
-    const base = e instanceof BakalariError ? e.message : "Synchronizace s Bakaláři selhala (Bakaláři nejspíš neodpovídají).";
+    const base = e instanceof BakalariError ? e.message : `Synchronizace s Bakaláři selhala: ${errorText(e)}`;
     const message = opts.origin ? `${base} (${opts.origin})` : base;
     if (!(e instanceof BakalariError)) console.error("[bakalari]", e);
     await db.from("bakalari_sync").update({ finished_at: new Date().toISOString(), ok: false, message }).eq("id", true);
