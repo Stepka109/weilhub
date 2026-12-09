@@ -23,7 +23,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, display_name, avatar_path, role, status, preferences, approved_at, created_at")
+    .select("*")
     .eq("id", data.user.id)
     .maybeSingle();
 

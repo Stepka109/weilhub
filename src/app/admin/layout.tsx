@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!isSupabaseConfigured()) return <SetupRequired />;
   const user = await requireStaff();
   return (
-    <AdminShell user={{ name: user.profile.display_name, avatarPath: user.profile.avatar_path, role: user.profile.role }}>
+    <AdminShell user={{ name: user.profile.display_name, avatarPath: user.profile.avatar_path, role: user.profile.role, supporter: !!user.profile.supporter_since }}>
       {children}
     </AdminShell>
   );

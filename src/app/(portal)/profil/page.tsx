@@ -1,10 +1,10 @@
-import { CalendarDays, Mail, ShieldCheck } from "lucide-react";
+import { CalendarDays, Crown, Mail, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/misc";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { requireUser } from "@/lib/auth";
-import { formatTimestampDate } from "@/lib/dates";
+import { formatDate, formatTimestampDate } from "@/lib/dates";
 import { ProfileForm } from "./profile-form";
 import { AvatarUpload } from "./avatar-upload";
 
@@ -21,11 +21,16 @@ export default async function ProfilePage() {
       <PageHeader title="Můj profil" description="Jméno a avatar uvidí spolužáci u materiálů, které přidáš." />
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <Card className="p-6 text-center">
-          <UserAvatar name={p.display_name} path={p.avatar_path} className="mx-auto size-24 text-2xl" />
+          <UserAvatar name={p.display_name} path={p.avatar_path} supporter={!!p.supporter_since} className="mx-auto size-24 text-2xl" />
           <h2 className="mt-4 text-xl font-semibold text-ink">{p.display_name}</h2>
           <Badge tone="blue" className="mt-2">
             <ShieldCheck aria-hidden /> {ROLE[p.role]}
           </Badge>
+          {p.supporter_since && (
+            <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-yellow px-3 py-1 text-sm font-semibold text-yellow-ink">
+              <Crown className="size-4" fill="currentColor" aria-hidden /> Podporovatel WeilHubu od {formatDate(p.supporter_since)}
+            </p>
+          )}
           <dl className="mt-6 space-y-3 text-left text-sm">
             <div className="flex items-center gap-3 rounded-2xl bg-bg px-4 py-3">
               <Mail className="size-4 text-muted" aria-hidden />

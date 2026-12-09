@@ -260,3 +260,31 @@ export async function getFeedback(limit = 50): Promise<FeedbackItem[]> {
     .limit(limit);
   return (data ?? []) as FeedbackItem[];
 }
+
+export interface Donation {
+  id: string;
+  user_id: string;
+  amount: number;
+  donated_on: string;
+  note: string | null;
+  created_at: string;
+  user: { display_name: string; avatar_path: string | null } | null;
+}
+
+/** Příspěvky na projekt (RLS: jen administrátor) a schválení uživatelé pro výběr. */
+export async function getDonations() {
+  const supabase = await createClient();
+  const [donations, users] = await Promise.all([
+    supabase
+      .from("donations")
+      .select("id, user_id, amount, donated_on, note, created_at, user:profiles!donations_user_id_fkey(display_name, avatar_path)")
+      .order("donated_on", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("profiles").select("id, display_name").eq("status", "approved").order("display_name"),
+  ]);
+  return {
+    donations: ((donations.data ?? []) as unknown as Donation[]).map((d) => ({ ...d, amount: Number(d.amount) })),
+    users: (users.data ?? []) as { id: string; display_name: string }[],
+    error: donations.error ? "Příspěvky se nepodařilo načíst (spuštěná migrace 20?)." : null,
+  };
+}

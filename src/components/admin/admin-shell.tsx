@@ -16,7 +16,7 @@ export function AdminShell({
   user,
   children,
 }: {
-  user: { name: string; avatarPath: string | null; role: AppRole };
+  user: { name: string; avatarPath: string | null; role: AppRole; supporter?: boolean };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -70,7 +70,7 @@ export function AdminShell({
           Zpět na portál
         </Link>
         <div className="flex items-center gap-3 rounded-2xl px-2 py-2">
-          <UserAvatar name={user.name} path={user.avatarPath} className="size-9" />
+          <UserAvatar name={user.name} path={user.avatarPath} supporter={user.supporter} className="size-9" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
             <p className="text-xs text-muted">{user.role === "admin" ? "Administrátor" : "Editor"}</p>

@@ -1,4 +1,5 @@
-import { HeartHandshake } from "lucide-react";
+import { Crown, HeartHandshake } from "lucide-react";
+import { requireUser } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { supportInfo } from "@/lib/support";
@@ -6,7 +7,8 @@ import { CopyValue } from "./copy-value";
 
 export const metadata = { title: "Podpořit projekt" };
 
-export default function SupportPage() {
+export default async function SupportPage() {
+  const user = await requireUser();
   const info = supportInfo();
   if (!info) {
     return (
@@ -30,6 +32,18 @@ export default function SupportPage() {
         title="Podpořit projekt"
         description={info.text || "WeilHub děláme ve volném čase a doménu i hosting platíme z vlastních peněz. Pomůže každý příspěvek, i malý. Díky!"}
       />
+      {user.profile.supporter_since ? (
+        <p className="mb-4 flex max-w-xl items-start gap-3 rounded-2xl bg-yellow px-4 py-3 text-sm text-yellow-ink">
+          <Crown className="mt-0.5 size-5 shrink-0" fill="currentColor" aria-hidden />
+          <span>
+            <strong>Děkujeme, že WeilHub podporuješ!</strong> Jako poděkování máš u svého avataru korunku.
+          </span>
+        </p>
+      ) : (
+        <p className="mb-4 max-w-xl text-sm text-muted">
+          Kdo přispěje, dostane jako poděkování korunku u avataru. Je to jen ozdoba, všechno ostatní na WeilHubu je pro všechny stejné.
+        </p>
+      )}
       <Card className="max-w-xl p-5 sm:p-6">
         <dl className="divide-y divide-line">
           {rows.map((r) => (
