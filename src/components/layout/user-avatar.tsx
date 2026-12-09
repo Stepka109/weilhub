@@ -44,7 +44,7 @@ export function UserAvatar({
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- avatar z veřejného bucketu, bez optimalizace
-        <img src={url} alt="" className="size-full rounded-full object-cover" />
+        <img src={url} alt="" className="absolute inset-0 size-full rounded-full object-cover" />
       ) : (
         <span aria-hidden>{initials(name) || "?"}</span>
       )}

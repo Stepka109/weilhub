@@ -58,6 +58,7 @@ import {
   type CardKey,
   type TileKey,
 } from "@/lib/dashboard";
+import { vocative } from "@/lib/vocative";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 
 export const metadata = { title: "Domů" };
@@ -108,7 +109,7 @@ export default async function DashboardPage() {
     timetable && todayRow ? dayLessons(todayRow, timetable.week) : [];
   const upcomingIds = new Set(upcoming.map((a) => a.id));
   const pinned = announcements.filter((a) => a.pinned);
-  const firstName = user.profile.display_name.split(" ")[0];
+  const firstName = vocative(user.profile.display_name.split(" ")[0]);
 
   const layout = dashboardLayout(user.profile.preferences?.dashboard);
   const counts: Partial<Record<TileKey, number>> = {
