@@ -57,8 +57,25 @@ export function bakalariAccounts(): StudyGroup[] {
 
 class BakalariError extends Error {}
 
+/**
+ * Dotaz na Bakaláře. Server školy odmítá dotazy z Vercelu, proto když je
+ * nastavený BAKALARI_PROXY_URL, jde dotaz přes prostředníka na českém
+ * hostingu (bakalari-proxy/bakalari.php), zamčeného klíčem BAKALARI_PROXY_KEY.
+ */
+function bakFetch(path: string, init: RequestInit): Promise<Response> {
+  const proxy = process.env.BAKALARI_PROXY_URL?.trim();
+  const key = process.env.BAKALARI_PROXY_KEY?.trim();
+  if (!proxy || !key) return fetch(`${BAKALARI_URL}${path}`, init);
+  const headers = new Headers(init.headers);
+  headers.set("X-WeilHub-Key", key);
+  // Některé hostingy hlavičku Authorization do PHP nepředají – pošle se i zvlášť
+  const auth = headers.get("Authorization");
+  if (auth) headers.set("X-Bak-Auth", auth);
+  return fetch(`${proxy}?p=${encodeURIComponent(path)}`, { ...init, headers });
+}
+
 async function login(account: Account): Promise<string> {
-  const res = await fetch(`${BAKALARI_URL}/api/login`, {
+  const res = await bakFetch("/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: "ANDR", grant_type: "password", username: account.username, password: account.password }),
@@ -78,7 +95,7 @@ async function get<T>(token: string, path: string, group: StudyGroup): Promise<T
   let res: Response | null = null;
   // Bakaláři občas vrátí chybu 500 jen napoprvé – zkusí se to ještě jednou
   for (let attempt = 0; attempt < 2; attempt++) {
-    res = await fetch(`${BAKALARI_URL}/api/3/${path}`, {
+    res = await bakFetch(`/api/3/${path}`, {
       // Dokumentace API v3 posílá Content-Type i u GET – některé servery ho vyžadují
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
       cache: "no-store",
@@ -114,7 +131,7 @@ async function diagnose(token: string) {
   const out: string[] = [];
   for (const [label, path, headers] of probes) {
     try {
-      const res = await fetch(`${BAKALARI_URL}${path}`, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      const res = await bakFetch(path, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
       out.push(`${label} ${res.status}`);
     } catch {
       out.push(`${label} nedostupné`);
