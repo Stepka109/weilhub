@@ -71,7 +71,10 @@ function bakFetch(path: string, init: RequestInit): Promise<Response> {
   // Některé hostingy hlavičku Authorization do PHP nepředají – pošle se i zvlášť
   const auth = headers.get("Authorization");
   if (auth) headers.set("X-Bak-Auth", auth);
-  return fetch(`${proxy}?p=${encodeURIComponent(path)}`, { ...init, headers });
+  // Adresa prostředníka může mít vlastní parametry (např. náhledová adresa hostingu)
+  const url = new URL(proxy);
+  url.searchParams.set("p", path);
+  return fetch(url, { ...init, headers });
 }
 
 async function login(account: Account): Promise<string> {
