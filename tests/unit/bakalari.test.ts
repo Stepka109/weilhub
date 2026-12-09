@@ -232,10 +232,10 @@ describe("Bakaláři – celý rozvrh", () => {
   it("aktuální týden vs. výchozí rozvrh: hodina navíc, jiná učebna, chybějící hodina, akce", () => {
     const parsed = parseTimetable(
       timetable([
-        // Po 1. MAT podle Bakalářů (výchozí MAT bez učebny) – beze změny
-        { day: "2026-12-07", hour: 3, subject: "s1" },
-        // Po 3. CJL v jiné učebně
-        { day: "2026-12-07", hour: 5, subject: "s3", room: "r1" },
+        // Po 1. MAT v jiné učebně než ve výchozím, ale Bakaláři to jako změnu neoznačili – beze změny
+        { day: "2026-12-07", hour: 3, subject: "s1", room: "r1" },
+        // Po 3. CJL v jiné učebně (Bakaláři: změna učebny)
+        { day: "2026-12-07", hour: 5, subject: "s3", room: "r1", change: { ChangeType: "RoomChanged", Description: "Změna učebny" } },
         // Po 0. hodina navíc
         { day: "2026-12-07", hour: 2, subject: "s2", teacher: "t1" },
         // Út 1. akce

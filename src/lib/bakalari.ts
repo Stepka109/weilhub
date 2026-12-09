@@ -318,7 +318,9 @@ export function diffWithBase(input: {
         const code = subjectCode(a, input.catalog).code;
         const subjectSame = code === b.subject_code || markMatchesCell({ subjectAbbr: a.subjectAbbr, subjectName: a.subjectName }, { code: b.subject_code, name: b.subject_name });
         const teacherSame = sameTeacher(a.teacher, b.teacher);
-        const roomSame = sameRoom(a.room, b.room);
+        // Jen jiná učebna, a Bakaláři hodinu jako změnu neoznačili → změna není
+        // (učebna ve stálém rozvrhu se může lišit podle týdne cyklu)
+        const roomSame = sameRoom(a.room, b.room) || !a.changed;
         if (subjectSame && teacherSame && roomSame) continue;
         out.push({
           ...empty,
