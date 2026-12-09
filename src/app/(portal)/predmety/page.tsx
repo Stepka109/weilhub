@@ -14,7 +14,7 @@ export default async function SubjectsPage() {
 
   return (
     <>
-      <PageHeader title="Předměty" description="Materiály, úkoly a testy rozdělené podle předmětů." />
+      <PageHeader title="Předměty" />
       {subjects.length === 0 ? (
         <Card>
           <EmptyState icon={BookOpen} title="Zatím tu nejsou žádné předměty" description="Předměty přidává správce v administraci." />

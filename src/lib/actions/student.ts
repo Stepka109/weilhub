@@ -6,6 +6,7 @@ import { getActionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { newWidgetToken, widgetTokenHash } from "@/lib/widget-token";
+import { DASHBOARD_KEYS } from "@/lib/dashboard";
 
 const uuid = z.uuid();
 
@@ -107,6 +108,13 @@ const prefsSchema = z.object({
   compactLists: z.boolean().optional(),
   studyGroup: z.enum(["S1", "S2"]).nullable().optional(),
   newsSeen: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dashboard: z
+    .object({
+      tiles: z.array(z.enum(DASHBOARD_KEYS.tiles as [string, ...string[]])).max(30).optional(),
+      cards: z.array(z.enum(DASHBOARD_KEYS.cards as [string, ...string[]])).max(30).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export async function updatePreferences(input: z.input<typeof prefsSchema>): Promise<ActionResult> {

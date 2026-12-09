@@ -8,7 +8,7 @@ export default function FeedbackPage() {
     <>
       <PageHeader
         title="Máte problém, nápad nebo zpětnou vazbu?"
-        description="Zprávu uvidí jen administrátoři WeilHubu, i s tvým jménem, abychom se ti mohli ozvat."
+        description="Uvidí ji jen administrátoři."
       />
       <FeedbackForm />
     </>

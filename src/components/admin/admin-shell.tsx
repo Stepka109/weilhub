@@ -90,7 +90,7 @@ export function AdminShell({
 
       {/* Mobilní lišta */}
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line/80 bg-card/95 px-4 pt-[var(--safe-top)] backdrop-blur-md lg:hidden">
-        <Logo className="[&_span.font-display]:text-[1.15rem] [&_svg]:size-8" />
+        <Logo />
         <button
           type="button"
           onClick={() => setOpen(true)}

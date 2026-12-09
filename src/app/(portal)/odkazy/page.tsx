@@ -13,7 +13,7 @@ export default async function LinksPage() {
   const links = (await getLinks()).filter((l) => isSafeExternalUrl(l.url));
   return (
     <>
-      <PageHeader title="Důležité odkazy" description="Školní systémy a užitečné stránky na jednom místě." />
+      <PageHeader title="Odkazy" />
       {links.length === 0 ? (
         <Card>
           <EmptyState icon={Link2} title="Zatím žádné odkazy" />

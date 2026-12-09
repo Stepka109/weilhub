@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BOOK } from "@/components/brand/logo";
 
 /** PNG ikony pro PWA a iOS generované ze stejného SVG symbolu jako logo. */
 const SIZES: Record<string, { size: number; maskable: boolean }> = {
@@ -29,20 +30,18 @@ export async function GET(_req: Request, ctx: RouteContext<"/icons/[size]">) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: maskable ? "#1B3A6B" : "transparent",
+          background: maskable ? "#EBF2F2" : "transparent",
         }}
       >
-        <svg width={inner} height={inner} viewBox="0 0 40 40">
-          {!maskable && <rect width="40" height="40" rx="12" fill="#1B3A6B" />}
-          <path
-            d="M8 11.5c3.6-.6 6.9.4 9.6 2.6L20 16l2.4-1.9c2.7-2.2 6-3.2 9.6-2.6"
-            fill="none"
-            stroke="#8DC63F"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M9 15.5l5 13.5 6-10.5 6 10.5 5-13.5" fill="none" stroke="#1FC2CA" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+        <svg width={inner} height={inner} viewBox={maskable ? "4 -3 92 106" : "-22 -24 144 148"}>
+          {!maskable && <rect x="-22" y="-24" width="144" height="148" rx="34" fill="#EBF2F2" />}
+          <defs>
+            <linearGradient id="g" gradientTransform="rotate(25)" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#050922" />
+              <stop offset="100%" stopColor="#6EE6C7" />
+            </linearGradient>
+          </defs>
+          <path d={BOOK} fill="url(#g)" />
         </svg>
       </div>
     ),

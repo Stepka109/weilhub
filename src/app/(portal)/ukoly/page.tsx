@@ -60,7 +60,6 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/ukol
     <>
       <PageHeader
         title="Domácí úkoly"
-        description="Přehled zadaných úkolů. Označení „splněno“ vidíš jen ty."
         actions={
           <Suspense>
             <SubjectSelectFilter subjects={subjects.map((s) => ({ slug: s.slug, name: s.name }))} />

@@ -7,41 +7,45 @@
    Rozvrh si drží vlastní barvy – viz timetable.css.
    ========================================================================== */
 :root {
-  --wh-blue: #0a7c83; /* tyrkysová Weilovky, ztmavená kvůli kontrastu bílého textu (WCAG AA) */
-  --wh-blue-hover: #08666c;
-  --wh-navy: #1b3a6b;
-  --wh-light-blue: #dbf2f1;
-  --wh-bg: #f4f7f8;
+  /* Barvy loga 2027: tmavá #0F2020, mátová #6EE6C7, tmavě modrá #050922, pozadí #EBF2F2 */
+  --wh-blue: #0b7a66; /* hlavní akční barva – tmavá mátová kvůli kontrastu bílého textu (WCAG AA) */
+  --wh-blue-hover: #08614f;
+  --wh-navy: #0f2020;
+  --wh-light-blue: #ddf3ec;
+  --wh-bg: #eef3f2;
   --wh-card: #ffffff;
-  --wh-text: #162b4f;
-  --wh-muted: #5b6676; /* Slate ztmavená kvůli kontrastu WCAG AA na pozadí */
-  --wh-border: #e0e8ec;
-  --wh-border-strong: #cad7de;
-  /* Text na hlavní (tyrkysové) ploše – v tmavém režimu tmavý */
+  --wh-text: #0f2020;
+  --wh-muted: #5a6a67;
+  --wh-border: #dbe4e1;
+  --wh-border-strong: #c3d0cc;
+  /* Text na hlavní ploše – v tmavém režimu tmavý */
   --wh-on-primary: #ffffff;
-  --wh-placeholder: #8693a3;
-  --wh-primary-soft-hover: #c6ebe9;
-  --wh-skeleton: #e6eef1;
-  --wh-switch-off: #d2dde2;
+  --wh-placeholder: #8a9895;
+  --wh-primary-soft-hover: #c9ebe0;
+  --wh-skeleton: #e2eae8;
+  --wh-switch-off: #cdd8d4;
   --wh-danger-hover: #9b1c37;
   --wh-danger-soft-hover: #ffd5dc;
   --wh-mint-hover: #bdf0dc;
+  --wh-accent: #6ee6c7;
+  --wh-accent-ink: #0f2020;
+  --wh-logo-from: #050922;
 
-  /* Další barvy loga Weilovky */
-  --wh-teal: #12a39b;
-  --wh-cyan: #1fc2ca;
-  --wh-cyan-soft: #d8f4f6;
-  --wh-cyan-ink: #08636b;
+  /* Doplňkové barvy */
+  --wh-teal: #12a38a;
+  --wh-cyan: #6ee6c7;
+  --wh-cyan-soft: #dcf6ef;
+  --wh-cyan-ink: #0b6655;
   --wh-lime: #8dc63f;
   --wh-lime-soft: #edf6dc;
   --wh-lime-ink: #3f6512;
-  --wh-mint: #cff7e8;
+  --wh-mint: #d3f5e9;
   --wh-yellow: #ffe8a3;
   --wh-lavender: #eee5ff;
   --wh-red: #ffe4e8;
-  --wh-sky: #d9f2ff;
+  --wh-sky: #dcf0fb;
   --wh-orange: #ffe6d3;
-  --wh-slate: #edf2f4;
+  --wh-slate: #e9efed;
 
   /* Sytější tóny pro text na pastelových plochách */
   --wh-mint-ink: #0d6b4b;
@@ -50,19 +54,19 @@
   --wh-red-ink: #b42343;
   --wh-sky-ink: #0b5c86;
   --wh-orange-ink: #a24a0b;
-  --wh-slate-ink: #3b4559;
+  --wh-slate-ink: #33433f;
 
-  --wh-radius-card: 22px;
-  --wh-radius-dialog: 24px;
-  --wh-radius-nav: 16px;
-  --wh-radius-control: 14px;
+  --wh-radius-card: 18px;
+  --wh-radius-dialog: 22px;
+  --wh-radius-nav: 12px;
+  --wh-radius-control: 12px;
   --wh-radius-pill: 9999px;
 
-  --wh-shadow-card: 0 1px 2px rgba(27, 58, 107, 0.04), 0 8px 24px -12px rgba(27, 58, 107, 0.1);
-  --wh-shadow-hover: 0 2px 4px rgba(27, 58, 107, 0.05), 0 16px 32px -14px rgba(27, 58, 107, 0.18);
-  --wh-shadow-pop: 0 12px 40px -8px rgba(27, 58, 107, 0.22);
-  /* Stín pod tyrkysovými tlačítky a aktivní položkou menu */
-  --wh-shadow-primary: 0 6px 16px -6px rgba(10, 124, 131, 0.55);
+  /* Ploché karty – spíš okraj než stín */
+  --wh-shadow-card: 0 1px 0 rgba(15, 32, 32, 0.04);
+  --wh-shadow-hover: 0 1px 0 rgba(15, 32, 32, 0.04), 0 10px 24px -14px rgba(15, 32, 32, 0.28);
+  --wh-shadow-pop: 0 16px 40px -12px rgba(15, 32, 32, 0.28);
+  --wh-shadow-primary: none;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -72,9 +76,11 @@
 /* Tmavý vzhled: zvolený ručně (data-theme="dark"), nebo podle zařízení,
    pokud uživatel nezvolil světlý. */
 :root[data-theme="dark"] {
-  --wh-blue: #3cc4ca;
-  --wh-blue-hover: #63d2d7;
-  --wh-on-primary: #052a2e;
+  --wh-blue: #6ee6c7;
+  --wh-blue-hover: #96eed6;
+  --wh-on-primary: #0f2020;
+  --wh-logo-from: #b9f3e3;
+  --wh-accent: #6ee6c7;
   --wh-navy: #f2f2f2;
   --wh-light-blue: #1d3133;
   --wh-bg: #121212;
@@ -117,14 +123,16 @@
   --wh-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
   --wh-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 32px -14px rgba(0, 0, 0, 0.6);
   --wh-shadow-pop: 0 12px 40px -8px rgba(0, 0, 0, 0.65);
-  --wh-shadow-primary: 0 6px 16px -6px rgba(60, 196, 202, 0.35);
+  --wh-shadow-primary: none;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --wh-blue: #3cc4ca;
-    --wh-blue-hover: #63d2d7;
-    --wh-on-primary: #052a2e;
+    --wh-blue: #6ee6c7;
+    --wh-blue-hover: #96eed6;
+    --wh-on-primary: #0f2020;
+  --wh-logo-from: #b9f3e3;
+  --wh-accent: #6ee6c7;
     --wh-navy: #f2f2f2;
     --wh-light-blue: #1d3133;
     --wh-bg: #121212;
@@ -167,7 +175,7 @@
     --wh-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
     --wh-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 32px -14px rgba(0, 0, 0, 0.6);
     --wh-shadow-pop: 0 12px 40px -8px rgba(0, 0, 0, 0.65);
-    --wh-shadow-primary: 0 6px 16px -6px rgba(60, 196, 202, 0.35);
+    --wh-shadow-primary: none;
     color-scheme: dark;
   }
 }
@@ -212,6 +220,8 @@
   --color-lime: var(--wh-lime);
   --color-lime-soft: var(--wh-lime-soft);
   --color-lime-ink: var(--wh-lime-ink);
+  --color-accent: var(--wh-accent);
+  --color-accent-ink: var(--wh-accent-ink);
 
   --radius-card: var(--wh-radius-card);
   --radius-dialog: var(--wh-radius-dialog);
@@ -223,8 +233,8 @@
   --shadow-pop: var(--wh-shadow-pop);
   --shadow-primary: var(--wh-shadow-primary);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-pop-in: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -298,8 +308,10 @@ body {
   background: var(--wh-bg);
   color: var(--wh-text);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
+  font-size: 16.5px;
+  line-height: 1.5;
 }
+h1, h2, h3, .font-display { letter-spacing: -0.01em; }
 
 /* Položky mřížky se smí zmenšit pod šířku obsahu (jinak dlouhé texty
    s `truncate` roztahují stránku na mobilu do strany) */

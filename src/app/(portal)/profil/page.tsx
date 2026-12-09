@@ -18,7 +18,7 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="Můj profil" description="Jméno a avatar uvidí spolužáci u materiálů, které přidáš." />
+      <PageHeader title="Můj profil" />
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <Card className="p-6 text-center">
           <UserAvatar name={p.display_name} path={p.avatar_path} supporter={!!p.supporter_since} className="mx-auto size-24 text-2xl" />

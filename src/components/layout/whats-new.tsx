@@ -47,14 +47,14 @@ export function WhatsNew({ seen }: { seen?: string }) {
       }}
     >
       <Popover.Trigger
-        className="group relative grid size-10 place-items-center sm:size-11 rounded-full border border-line bg-card text-slate-ink shadow-card transition-colors hover:text-primary"
+        className="group relative grid size-10 place-items-center rounded-full text-slate-ink transition-colors hover:bg-card hover:text-ink"
         aria-label="Novinky v aplikaci"
         title="Novinky v aplikaci"
       >
         <Info className="size-5" aria-hidden />
         <span className="absolute top-1 right-1 flex size-2.5" aria-hidden>
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-lime opacity-75" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-lime ring-2 ring-card" />
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-accent ring-2 ring-bg" />
         </span>
       </Popover.Trigger>
       <Popover.Portal>

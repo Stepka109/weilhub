@@ -14,7 +14,7 @@ export default async function NotesPage() {
     <>
       <PageHeader
         title="Poznámky"
-        description="Tvůj vlastní poznámkový blok – piš na klávesnici, kresli perem (Apple Pencil) nebo prstem a vkládej obrázky. Poznámky jsou soukromé, dokud je nesdílíš se správcem."
+        description="Soukromé, dokud je nesdílíš."
       />
       <NotesList notes={notes} subjects={subjects.map(({ id, name, slug, abbreviation, color, icon }) => ({ id, name, slug, abbreviation, color, icon }))} />
     </>

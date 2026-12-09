@@ -15,7 +15,7 @@ export default async function PollsPage() {
 
   return (
     <>
-      <PageHeader title="Hlasování" description="Ankety pro třídu – hlasuj, svůj hlas můžeš do uzavření změnit." />
+      <PageHeader title="Hlasování" />
       {polls.length === 0 ? (
         <Card>
           <EmptyState icon={Vote} title="Zatím žádné hlasování" description="Až správce vytvoří anketu, objeví se tady i na nástěnce." />

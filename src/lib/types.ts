@@ -29,6 +29,8 @@ export interface UserPreferences {
   studyGroup?: "S1" | "S2" | null;
   /** Poslední odkliknuté novinky v aplikaci (id z lib/news) */
   newsSeen?: string;
+  /** Nástěnka: viditelné dlaždice a karty v pořadí (lib/dashboard) */
+  dashboard?: { tiles?: string[]; cards?: string[] } | null;
 }
 
 export interface AppSettings {

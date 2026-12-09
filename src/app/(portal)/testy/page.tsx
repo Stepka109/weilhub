@@ -18,7 +18,7 @@ export default async function ExamsPage({ searchParams }: PageProps<"/testy">) {
 
   return (
     <>
-      <PageHeader title="Testy a písemky" description="Co a kdy se píše, jaká látka a z čeho se připravit." />
+      <PageHeader title="Testy a písemky" />
       <PillTabs
         label="Zobrazení testů"
         className="mb-6"

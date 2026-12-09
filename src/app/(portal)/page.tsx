@@ -1,44 +1,39 @@
+import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileCheck,
   FolderOpen,
+  LayoutGrid,
   Megaphone,
   Pin,
-  PartyPopper,
+  type LucideIcon,
 } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/misc";
-import { AnimatedIcon } from "@/components/icons/animated-icon";
-import { DueBadge, MaterialRow, SubjectBadge, SubjectIcon } from "@/components/portal/shared";
+import { DueBadge, MaterialRow } from "@/components/portal/shared";
 import { CompletionToggle } from "@/components/portal/toggles";
 import { requireUser } from "@/lib/auth";
 import { scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { GroupBadge } from "@/components/portal/group-badge";
-import { getAnnouncements, getPolls, getUpcomingEvents, getAssignments, getExams, getMaterials, getSettings } from "@/lib/data/portal";
+import { getAnnouncements, getPolls, getUpcomingEvents, getAssignments, getExams, getMaterials } from "@/lib/data/portal";
 import { dueInfo, formatDate, formatDue, formatTime, greetingDate, nowMinutes, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { NOTICE_KIND, NoticeDateTile, noticeRelative, noticeWhen } from "@/components/portal/notice-meta";
+import { NoticeDateTile, noticeRelative, noticeWhen } from "@/components/portal/notice-meta";
 import { AssignmentDialog } from "@/components/portal/assignment-dialog";
-import { DueBar } from "@/components/portal/due-bar";
 import { LessonCountdown } from "@/components/portal/lesson-countdown";
 import { getTimetableWeek } from "@/lib/data/timetable";
 import { dayLessons } from "@/lib/widget";
 import { PollCard } from "@/components/portal/poll-card";
 import { CanteenCard } from "@/components/portal/canteen-menu";
 import { canteenDayFor, getCanteenMenu } from "@/lib/canteen";
+import { PORTAL_NAV } from "@/components/layout/nav-items";
+import { DASHBOARD_TILES, dashboardLayout, type CardKey, type TileKey } from "@/lib/dashboard";
+import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 
 export const metadata = { title: "Domů" };
-
-const QUICK = [
-  { href: "/testy", title: "Testy", text: "Kdy se píše a z čeho", icon: FileCheck, tone: "bg-rose text-rose-ink", card: "bg-rose/50", anim: "wiggle" as const },
-  { href: "/ukoly", title: "Úkoly", text: "Co je potřeba odevzdat", icon: ClipboardCheck, tone: "bg-lime-soft text-lime-ink", card: "bg-lime-soft/60", anim: "pop" as const },
-  { href: "/rozvrh", title: "Rozvrh", text: "Hodiny a změny tento týden", icon: CalendarDays, tone: "bg-cyan-soft text-cyan-ink", card: "bg-cyan-soft/60", anim: "bounce" as const },
-  { href: "/materialy", title: "Materiály", text: "Zápisy, prezentace a dokumenty", icon: FolderOpen, tone: "bg-light-blue text-primary", card: "bg-light-blue/60", anim: "bounce" as const },
-];
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -46,13 +41,12 @@ export default async function DashboardPage() {
   scheduleBakalariSync();
   const today = todayIso();
   const group = user.profile.preferences?.studyGroup ?? null;
-  const [assignments, exams, materials, announcements, settings, upcoming, timetable, polls, canteen] = await Promise.all([
+  const [assignments, exams, materials, announcements, upcoming, timetable, polls, canteen] = await Promise.all([
     // Nesplněné úkoly včetně těch po termínu (za poslední 2 týdny)
-    getAssignments(user.id, { from: shiftDate(today, -14), onlyOpen: true, limit: 6, group }),
-    getExams({ upcoming: true, limit: 5, group }),
-    getMaterials({ limit: 6, group }),
+    getAssignments(user.id, { from: shiftDate(today, -14), onlyOpen: true, limit: 5, group }),
+    getExams({ upcoming: true, limit: 4, group }),
+    getMaterials({ limit: 5, group }),
     getAnnouncements({ limit: 4 }),
-    getSettings(),
     // Události a termíny z oznámení na nejbližší dva týdny
     getUpcomingEvents({ days: 14, limit: 3 }),
     // Dnešní hodiny pro odpočet
@@ -69,297 +63,221 @@ export default async function DashboardPage() {
   const upcomingIds = new Set(upcoming.map((a) => a.id));
   const pinned = announcements.filter((a) => a.pinned);
   const firstName = user.profile.display_name.split(" ")[0];
-  const nextExam = exams[0];
-  // Nejbližší úkol: první nesplněný, který ještě není po termínu
-  const nextTask = assignments.find((a) => a.due_date >= today) ?? null;
-  const nextInfo = nextExam ? dueInfo(nextExam.exam_date, today) : null;
+
+  const layout = dashboardLayout(user.profile.preferences?.dashboard);
+  const counts: Partial<Record<TileKey, number>> = { ukoly: assignments.length, testy: exams.length, hlasovani: pendingPolls.length };
+  const news = announcements.filter((a) => !a.pinned && !upcomingIds.has(a.id));
+
+  const cards: Record<CardKey, React.ReactNode> = {
+    today: (
+      <DashCard title="Dnes" href="/rozvrh" icon={CalendarDays}>
+        {todayLessons.length === 0 ? (
+          <Empty>Dnes žádné hodiny</Empty>
+        ) : (
+          <ol className="divide-y divide-line/70">
+            {todayLessons.map((l, i) => (
+              <li key={i} className={cn("flex items-center gap-3 py-2", l.status === "cancelled" && "text-muted line-through")}>
+                <span className="w-5 text-right font-display text-sm font-semibold text-muted tabular-nums">{l.lesson}.</span>
+                <span className="w-24 text-sm text-muted tabular-nums">
+                  {l.start}–{l.end}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{l.code || l.name}</span>
+                {l.group !== "all" && <GroupBadge group={l.group} />}
+                <span className="text-sm text-muted">{l.room}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </DashCard>
+    ),
+    tests: (
+      <DashCard title="Testy" href="/testy" icon={FileCheck}>
+        {exams.length === 0 ? (
+          <Empty>Žádný test v plánu</Empty>
+        ) : (
+          <ul className="space-y-2">
+            {exams.map((e) => {
+              const info = dueInfo(e.exam_date, today);
+              return (
+                <li key={e.id}>
+                  <Link href={`/testy#test-${e.id}`} className="group flex items-center gap-3 rounded-xl p-1.5 -mx-1.5 hover:bg-bg">
+                    <DateBox date={e.exam_date} urgent={info.days <= 1} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">{e.title}</span>
+                      <span className="block truncate text-sm text-muted">
+                        {e.subject.name} · {info.label.toLowerCase()}
+                        {e.exam_time ? ` · ${formatTime(e.exam_time)}` : ""}
+                      </span>
+                    </span>
+                    {e.study_group && <GroupBadge group={e.study_group} />}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DashCard>
+    ),
+    tasks: (
+      <DashCard title="Úkoly" href="/ukoly" icon={ClipboardCheck}>
+        {assignments.length === 0 ? (
+          <Empty>Všechno hotovo</Empty>
+        ) : (
+          <ul className="-mx-1.5">
+            {assignments.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 hover:bg-bg">
+                <CompletionToggle assignmentId={a.id} completed={a.completed} title={a.title} />
+                <AssignmentDialog assignment={a} className="group min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-ink">{a.title}</span>
+                  <span className="block truncate text-sm text-muted">
+                    {a.subject.name}
+                    {a.study_group ? ` (${a.study_group})` : ""} · {formatDue(a.due_date, a.due_time)}
+                  </span>
+                </AssignmentDialog>
+                <DueBadge date={a.due_date} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </DashCard>
+    ),
+    canteen: canteenDay ? <CanteenCard day={canteenDay} today={today} /> : null,
+    events: upcoming.length ? (
+      <DashCard title="Akce a termíny" href="/kalendar" icon={CalendarRange}>
+        <ul className="-mx-1.5">
+          {upcoming.map((a) => {
+            const rel = noticeRelative(a);
+            return (
+              <li key={a.id}>
+                <Link href="/oznameni" className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 hover:bg-bg">
+                  <NoticeDateTile notice={a} className="w-12 rounded-xl py-1.5 [&>span:nth-child(2)]:text-xl" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">{a.title}</span>
+                    <span className="block truncate text-sm text-muted">{noticeWhen(a)}</span>
+                  </span>
+                  {rel.soon && <Badge tone="orange">{rel.label}</Badge>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </DashCard>
+    ) : null,
+    news: news.length ? (
+      <DashCard title="Oznámení" href="/oznameni" icon={Megaphone}>
+        <ul className="-mx-1.5">
+          {news.map((a) => (
+            <li key={a.id}>
+              <Link href="/oznameni" className="block rounded-xl px-1.5 py-2 hover:bg-bg">
+                <span className="block truncate font-semibold text-ink">{a.title}</span>
+                <span className="line-clamp-1 block text-sm text-muted">{a.body}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </DashCard>
+    ) : null,
+    materials: materials.length ? (
+      <DashCard title="Nové materiály" href="/materialy" icon={FolderOpen}>
+        <div className="-mx-3">
+          {materials.map((m) => (
+            <MaterialRow key={m.id} material={m} />
+          ))}
+        </div>
+      </DashCard>
+    ) : null,
+  };
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Uvítací panel – vlevo pozdrav, vpravo nejbližší test */}
-      <section className="rounded-card border border-line/80 bg-card shadow-card">
-        <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-medium text-muted">{greetingDate(today)}</p>
-            <h1 className="mt-1.5 text-[1.9rem] leading-tight font-bold text-ink sm:text-[2.2rem]">Ahoj, {firstName}!</h1>
-            {settings && (
-              <p className="mt-2 text-[0.95rem] text-muted">
-                Třída {settings.class_label} · školní rok {settings.school_year}
-              </p>
-            )}
-            <LessonCountdown date={today} lessons={todayLessons} />
-          </div>
-
-          <div className="flex w-full flex-col gap-3 lg:w-[400px]">
-          <Link
-            href={nextExam ? `/testy#test-${nextExam.id}` : "/testy"}
-            className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-bg p-4 transition-colors hover:border-rose-ink/30"
-          >
-            {nextExam && nextInfo ? (
-              <>
-                <span className="flex w-16 shrink-0 flex-col items-center rounded-xl border-2 border-rose-ink/80 bg-card py-2">
-                  <span className="text-[11px] font-semibold text-rose-ink uppercase">{formatDate(nextExam.exam_date, "EEEEEE")}</span>
-                  <span className="font-display text-2xl leading-none font-bold text-ink">{formatDate(nextExam.exam_date, "d.")}</span>
-                  <span className="text-[11px] text-muted">{formatDate(nextExam.exam_date, "LLL")}</span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-rose-ink uppercase">
-                    <FileCheck className="size-3.5" aria-hidden /> Nejbližší test · {nextInfo.label.toLowerCase()}
-                  </span>
-                  <span className="mt-1 block truncate font-display text-lg font-bold text-ink group-hover:text-primary">{nextExam.title}</span>
-                  <span className="block truncate text-sm text-muted">
-                    {nextExam.subject.name}
-                    {nextExam.exam_time ? ` · ${formatTime(nextExam.exam_time)}` : ""}
-                    {exams.length > 1 ? ` · další testy: ${exams.length - 1}` : ""}
-                  </span>
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-card text-muted">
-                  <FileCheck className="size-6" aria-hidden />
-                </span>
-                <span>
-                  <span className="block font-semibold text-ink">Žádný test v plánu</span>
-                  <span className="block text-sm text-muted">Nové testy se objeví tady.</span>
-                </span>
-              </>
-            )}
-            <ArrowRight className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
-          </Link>
-          {nextTask && (
-            <AssignmentDialog
-              assignment={nextTask}
-              className="group rounded-2xl border border-line bg-bg p-4 transition-colors hover:border-mint-ink/30"
-            >
-              <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-mint-ink uppercase">
-                <ClipboardCheck className="size-3.5" aria-hidden /> Nejbližší úkol
-              </span>
-              <span className="mt-1 block truncate font-display text-lg font-bold text-ink group-hover:text-primary">{nextTask.title}</span>
-              <span className="block truncate text-sm text-muted">
-                {nextTask.subject.name} · odevzdat {formatDue(nextTask.due_date, nextTask.due_time)}
-              </span>
-              <DueBar assignedOn={nextTask.assigned_on} dueDate={nextTask.due_date} dueTime={nextTask.due_time} className="mt-2.5" />
-            </AssignmentDialog>
-          )}
-          </div>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="text-sm font-medium text-muted">{greetingDate(today)}</p>
+          <h1 className="mt-1 font-display text-[2rem] leading-tight font-bold text-ink">Ahoj, {firstName}</h1>
+          <LessonCountdown date={today} lessons={todayLessons} />
         </div>
-      </section>
+        <DashboardEditor tiles={layout.tiles} cards={layout.cards} />
+      </header>
 
-      {/* Hlasování, ve kterých ještě nehlasoval */}
+      {/* Důležité: nehlasovaná hlasování a připnutá oznámení */}
       {pendingPolls.map((p) => (
         <PollCard key={p.id} poll={p} highlight />
       ))}
-
-      {/* Připnutá oznámení */}
       {pinned.map((a) => (
         <Link
           key={a.id}
           href="/oznameni"
           className={cn(
-            "group flex items-start gap-4 rounded-card border p-5 transition-shadow hover:shadow-hover",
-            a.priority === "important" ? "border-rose-ink/15 bg-rose" : "border-primary/15 bg-light-blue/70",
+            "flex items-start gap-3 rounded-card border p-4 transition-colors",
+            a.priority === "important" ? "border-rose-ink/20 bg-rose hover:border-rose-ink/40" : "border-line bg-card hover:border-line-strong",
           )}
         >
-          <span
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-xl bg-card",
-              a.priority === "important" ? "text-rose-ink" : "text-primary",
-            )}
-          >
-            <AnimatedIcon icon={a.priority === "important" ? Megaphone : Pin} animation="wiggle" className="size-5" />
+          {a.priority === "important" ? <Megaphone className="mt-0.5 size-5 shrink-0 text-rose-ink" aria-hidden /> : <Pin className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />}
+          <span className="min-w-0">
+            <span className="block font-semibold text-ink">{a.title}</span>
+            <span className="mt-0.5 line-clamp-2 block text-sm text-slate-ink">{a.body}</span>
           </span>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
-              {a.title}
-              {a.priority === "important" && <Badge tone="red">Důležité</Badge>}
-            </p>
-            <p className="mt-1 line-clamp-2 text-sm text-slate-ink">{a.body}</p>
-          </div>
         </Link>
       ))}
 
-      {/* Rychlé akce */}
-      <section aria-label="Rychlé akce" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {QUICK.map((q) => (
-          <Link
-            key={q.href}
-            href={q.href}
-            className={cn(
-              "group relative flex flex-col gap-4 rounded-card border border-line/60 p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-hover sm:p-5",
-              q.card,
-            )}
-          >
-            <span className={cn("grid size-11 place-items-center rounded-[14px]", q.tone)}>
-              <AnimatedIcon icon={q.icon} animation={q.anim} className="size-5" />
-            </span>
-            <span>
-              <span className="block font-display text-[1.02rem] font-semibold text-ink">{q.title}</span>
-              <span className="mt-0.5 hidden text-sm text-muted sm:block">{q.text}</span>
-            </span>
-            <ArrowRight
-              className="absolute top-5 right-5 size-5 text-muted opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-              aria-hidden
-            />
-          </Link>
-        ))}
-      </section>
-
-      {/* Jídelna – oběd dnes (po obědech zítřek) */}
-      {canteenDay && <CanteenCard day={canteenDay} today={today} />}
-
-      <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
-        {/* Nadcházející testy */}
-        <Card>
-          <CardHeader
-            title="Nadcházející testy"
-            description="Písemky a testy v nejbližších dnech"
-            action={
-              <Link href="/testy" className="text-sm font-medium text-primary hover:underline">
-                Všechny
-              </Link>
-            }
-          />
-          <div className="space-y-3 px-5 pt-4 pb-5 sm:px-6">
-            {exams.length === 0 ? (
-              <EmptyState icon={FileCheck} title="Žádné testy v plánu" description="Jakmile se objeví, uvidíš je tady." />
-            ) : (
-              exams.map((e) => {
-                const info = dueInfo(e.exam_date, today);
-                return (
-                  <div key={e.id} className="flex gap-4 rounded-2xl border border-line/80 p-4">
-                    <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-bg py-2 text-center">
-                      <span className="font-display text-xl leading-none font-bold text-ink">{formatDate(e.exam_date, "d.")}</span>
-                      <span className="mt-1 text-xs text-muted">{formatDate(e.exam_date, "LLL")}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <SubjectBadge subject={e.subject} />
-                        <GroupBadge group={e.study_group} className="h-6" />
-                        <Badge tone={info.days <= 1 ? "orange" : "slate"}>
-                          {info.label}
-                          {e.exam_time ? ` · ${formatTime(e.exam_time)}` : ""}
-                        </Badge>
-                      </div>
-                      <p className="mt-2 font-semibold text-ink">{e.title}</p>
-                      {e.scope && <p className="mt-1 line-clamp-2 text-sm text-muted">{e.scope}</p>}
-                      {e.materials.length > 0 && (
-                        <Link
-                          href={`/materialy/${e.materials[0].material!.id}`}
-                          className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                        >
-                          Materiály k přípravě <ArrowRight className="size-3.5" aria-hidden />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </Card>
-        {/* Nadcházející úkoly */}
-        <Card>
-          <CardHeader
-            title="Nadcházející úkoly"
-            description="Nesplněné úkoly seřazené podle termínu"
-            action={
-              <Link href="/ukoly" className="text-sm font-medium text-primary hover:underline">
-                Všechny
-              </Link>
-            }
-          />
-          <div className="px-3 pt-3 pb-4 sm:px-4">
-            {assignments.length === 0 ? (
-              <EmptyState icon={PartyPopper} title="Žádné nesplněné úkoly" description="Máš hotovo. Užij si volno!" />
-            ) : (
-              <ul>
-                {assignments.map((a) => (
-                  <li key={a.id} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-bg sm:px-3">
-                    <CompletionToggle assignmentId={a.id} completed={a.completed} title={a.title} />
-                    <AssignmentDialog assignment={a} className="group min-w-0 flex-1">
-                      <span className="line-clamp-2 block font-medium text-ink group-hover:text-primary sm:truncate">{a.title}</span>
-                      <span className="block truncate text-sm text-muted">
-                        {a.subject.name}
-                        {a.study_group ? ` (${a.study_group})` : ""} · {formatDue(a.due_date, a.due_time)}
-                      </span>
-                    </AssignmentDialog>
-                    <DueBadge date={a.due_date} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Card>
-
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
-        {/* Poslední materiály */}
-        <Card>
-          <CardHeader
-            title="Poslední přidané materiály"
-            action={
-              <Link href="/materialy" className="text-sm font-medium text-primary hover:underline">
-                Všechny
-              </Link>
-            }
-          />
-          <div className="px-2 pt-3 pb-4 sm:px-3">
-            {materials.length === 0 ? (
-              <EmptyState icon={FolderOpen} title="Zatím žádné materiály" description="Nové materiály se zobrazí hned po zveřejnění." />
-            ) : (
-              materials.map((m) => <MaterialRow key={m.id} material={m} />)
-            )}
-          </div>
-        </Card>
-
-        {/* Oznámení */}
-        <Card>
-          <CardHeader
-            title="Oznámení a novinky"
-            action={
-              <Link href="/oznameni" className="text-sm font-medium text-primary hover:underline">
-                Všechna
-              </Link>
-            }
-          />
-          <div className="space-y-1 px-3 pt-3 pb-4 sm:px-4">
-            {upcoming.map((a) => {
-              const rel = noticeRelative(a);
-              return (
-                <Link key={a.id} href="/oznameni" className="flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-bg sm:px-3">
-                  <NoticeDateTile notice={a} className="w-12 rounded-xl py-1.5 [&>span:nth-child(2)]:text-xl" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-ink">{a.title}</span>
-                    <span className="mt-0.5 block truncate text-sm text-muted">
-                      {NOTICE_KIND[a.kind as "event" | "deadline"].label} · {noticeWhen(a)}
-                    </span>
+      {/* Dlaždice sekcí */}
+      {layout.tiles.length > 0 && (
+        <nav aria-label="Sekce" className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+          {layout.tiles.map((key) => {
+            const tile = DASHBOARD_TILES.find((t) => t.key === key)!;
+            const Icon = PORTAL_NAV.find((n) => n.href === tile.href)?.icon ?? LayoutGrid;
+            const count = counts[key];
+            return (
+              <Link
+                key={key}
+                href={tile.href}
+                className="group relative flex aspect-[1/0.92] flex-col items-center justify-center gap-2.5 rounded-card border border-line bg-card px-2 text-center transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25 active:translate-y-0"
+              >
+                <span className="grid size-14 place-items-center rounded-2xl text-ink transition-colors group-hover:bg-accent/30 sm:size-16">
+                  <Icon className="size-8 sm:size-9" strokeWidth={1.5} aria-hidden />
+                </span>
+                <span className="text-[0.9rem] leading-tight font-semibold text-ink">{tile.label}</span>
+                {!!count && (
+                  <span className="absolute top-2 right-2 grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs leading-6 font-bold text-accent-ink tabular-nums">
+                    {count}
                   </span>
-                  {rel.soon && <Badge tone="orange">{rel.label}</Badge>}
-                </Link>
-              );
-            })}
-            {announcements.length === 0 && upcoming.length === 0 ? (
-              <EmptyState icon={Megaphone} title="Žádná oznámení" />
-            ) : (
-              announcements.filter((a) => !upcomingIds.has(a.id)).map((a) => (
-                <Link key={a.id} href="/oznameni" className="flex gap-3 rounded-2xl px-2 py-3 hover:bg-bg sm:px-3">
-                  <SubjectIcon subject={{ color: a.priority === "important" ? "red" : "blue", icon: "mail" }} size="sm" />
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-2 font-medium text-ink">
-                      <span className="truncate">{a.title}</span>
-                      {a.pinned && <Pin className="size-3.5 shrink-0 text-muted" aria-label="Připnuto" />}
-                    </span>
-                    <span className="mt-0.5 line-clamp-1 block text-sm text-muted">{a.body}</span>
-                  </span>
-                </Link>
-              ))
-            )}
-          </div>
-        </Card>
-      </div>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
+      {/* Karty */}
+      <div className="columns-1 gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
+        {layout.cards.map((key) => (cards[key] ? <React.Fragment key={key}>{cards[key]}</React.Fragment> : null))}
+      </div>
     </div>
+  );
+}
+
+function DashCard({ title, href, icon: Icon, children }: { title: string; href: string; icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <section className="rounded-card border border-line bg-card p-4 sm:p-5">
+      <Link href={href} className="group mb-3 flex items-center gap-2">
+        <Icon className="size-[18px] text-muted" aria-hidden />
+        <h2 className="flex-1 font-display text-[1.05rem] font-semibold text-ink">{title}</h2>
+        <ArrowRight className="size-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+      </Link>
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-3 text-sm text-muted">{children}</p>;
+}
+
+function DateBox({ date, urgent }: { date: string; urgent?: boolean }) {
+  return (
+    <span className={cn("flex w-12 shrink-0 flex-col items-center rounded-xl py-1.5", urgent ? "bg-accent text-accent-ink" : "bg-bg text-ink")}>
+      <span className="font-display text-lg leading-none font-bold">{formatDate(date, "d.")}</span>
+      <span className={cn("mt-0.5 text-[11px]", urgent ? "text-accent-ink/80" : "text-muted")}>{formatDate(date, "LLL")}</span>
+    </span>
   );
 }

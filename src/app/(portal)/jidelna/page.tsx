@@ -20,7 +20,7 @@ export default async function CanteenPage() {
     <div className="space-y-6">
       <PageHeader
         title="Jídelna"
-        description="Jídelníček školní jídelny na nejbližší dny. Objednává se na Strava.cz."
+        description="Objednávky na Strava.cz"
         actions={
           <Button asChild variant="outline">
             <a href={CANTEEN_ORDER_URL} target="_blank" rel="noopener noreferrer">

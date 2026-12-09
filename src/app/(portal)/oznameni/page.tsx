@@ -40,7 +40,7 @@ export default async function AnnouncementsPage() {
     <>
       <PageHeader
         title="Oznámení"
-        description={unread.length ? `Nová oznámení od minula: ${unread.length}.` : "Žádná nová oznámení od minula."}
+        description={unread.length ? `Nová: ${unread.length}` : undefined}
       />
 
       {upcoming.length > 0 && (

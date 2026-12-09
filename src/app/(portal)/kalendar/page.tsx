@@ -55,7 +55,6 @@ export default async function CalendarPage({ searchParams }: PageProps<"/kalenda
     <>
       <PageHeader
         title="Kalendář"
-        description="Testy, termíny úkolů, školní akce a volné dny na jednom místě."
         actions={
           <PillTabs
             label="Zobrazení kalendáře"

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
+import { Barlow } from "next/font/google";
 import { Toaster } from "sonner";
 import { ServiceWorkerRegistration } from "@/components/layout/sw-register";
 import { DARK_MODE_ENABLED, THEME_SCRIPT } from "@/lib/theme";
@@ -7,14 +7,10 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./timetable.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
+// Písmo 2027: Barlow – technický grotesk v duchu písma loga (Expressway)
+const barlow = Barlow({
+  variable: "--font-barlow",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin", "latin-ext"],
   display: "swap",
 });
@@ -35,10 +31,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: DARK_MODE_ENABLED
     ? [
-        { media: "(prefers-color-scheme: light)", color: "#1B3A6B" },
+        { media: "(prefers-color-scheme: light)", color: "#EEF3F2" },
         { media: "(prefers-color-scheme: dark)", color: "#121212" },
       ]
-    : "#1B3A6B",
+    : "#EEF3F2",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -50,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // s vypnutým tmavým vzhledem je stránka napevno světlá
     <html
       lang="cs"
-      className={`${inter.variable} ${manrope.variable} antialiased`}
+      className={`${barlow.variable} antialiased`}
       data-theme={DARK_MODE_ENABLED ? undefined : "light"}
       suppressHydrationWarning
     >
@@ -61,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           position="top-center"
           richColors
           closeButton
-          toastOptions={{ style: { borderRadius: 18, fontFamily: "var(--font-inter)" } }}
+          toastOptions={{ style: { borderRadius: 14, fontFamily: "var(--font-barlow)" } }}
         />
         <ServiceWorkerRegistration />
       </body>

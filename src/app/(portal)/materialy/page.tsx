@@ -32,7 +32,7 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/materi
 
   return (
     <>
-      <PageHeader title="Studijní materiály" description="Zápisy z hodin, prezentace, pracovní listy a další dokumenty." />
+      <PageHeader title="Materiály" />
       <PillTabs
         label="Zobrazení"
         className="mb-4"

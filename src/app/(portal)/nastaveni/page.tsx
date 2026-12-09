@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   ]);
   return (
     <>
-      <PageHeader title="Nastavení" description="Předvolby zobrazení, upozornění, kalendář a widget na telefon a zabezpečení účtu." />
+      <PageHeader title="Nastavení" />
       <SettingsForms preferences={user.profile.preferences ?? {}} email={user.email ?? ""} />
       <PushSettings subscriptions={push ?? []} />
       <CalendarSetup status={calendar ? { createdAt: calendar.created_at, lastUsedAt: calendar.last_used_at } : null} />

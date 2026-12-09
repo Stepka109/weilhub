@@ -7,7 +7,6 @@ import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-na
 import { GroupPicker } from "@/components/portal/group-picker";
 import { isStaffRole, requireUser } from "@/lib/auth";
 import { bakalariConfigured, ensureBakalariWeek, scheduleBakalariSync } from "@/lib/bakalari-sync";
-import { getSettings } from "@/lib/data/portal";
 import { bakalariRecentlySynced, getLessonNotes, getPermanentWeek, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { isSpan, isSplit, parseGroupView, type Cell, type GroupView } from "@/lib/timetable";
@@ -80,7 +79,6 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
     staly: `/rozvrh?pohled=staly&${g}`,
     kalendar: `/rozvrh?tyden=${section === "kalendar" ? monday : shiftDate(currentMonday, 14)}&${g}`,
   };
-  const settings = await getSettings();
   const fromBakalari = bakalariConfigured() || (await bakalariRecentlySynced());
   const footer = (
     <div className="mt-5 space-y-3">
@@ -88,8 +86,8 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
       <p className="flex items-start gap-2 text-sm text-muted">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         {fromBakalari
-          ? "Rozvrh se přebírá z Bakalářů (tento a další tři týdny se pravidelně aktualizují). Ruční úpravy ve WeilHubu mají přednost. Oficiální změny vždy ověř ve škole."
-          : "Rozvrh spravují studenti ručně – nejde o živá data ze systému Bakaláři. Oficiální změny vždy ověř ve škole."}
+          ? "Synchronizováno z Bakalářů."
+          : "Spravováno ručně, změny ověř ve škole."}
       </p>
     </div>
   );
@@ -102,7 +100,6 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
       <>
         <PageHeader
           title="Rozvrh hodin"
-          description={settings ? `Třída ${settings.class_label} · stálý rozvrh, týdny se střídají ${cycle.join(" → ")}.` : undefined}
         />
         <SectionTabs active="staly" hrefs={hrefs} />
         <GroupSwitch view={view} myGroup={myGroup} hrefFor={(q) => `/rozvrh?pohled=staly&cyklus=${letter}&skupina=${q}`} />
@@ -152,7 +149,6 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
     <>
       <PageHeader
         title="Rozvrh hodin"
-        description={settings ? `Třída ${settings.class_label} · týdny se střídají ${settings.timetable_cycle.join(" → ")}.` : undefined}
         eyebrow={
           <div className="flex flex-wrap gap-2">
             <Badge tone="blue">
