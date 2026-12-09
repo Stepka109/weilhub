@@ -306,7 +306,7 @@ type WeekData = Partial<Record<StudyGroup, Map<string, ParsedTimetable>>>;
 async function fetchWeeks(token: string, group: StudyGroup, mondays: string[], periods: Periods) {
   const out = new Map<string, ParsedTimetable>();
   for (const monday of mondays) {
-    out.set(monday, parseTimetable(await get<BakTimetable>(token, `timetable/actual?date=${monday}`, group), periods));
+    out.set(monday, parseTimetable(await get<BakTimetable>(token, `timetable/actual?date=${monday}`, group), periods, group));
   }
   return out;
 }
@@ -349,7 +349,7 @@ async function sync(db: SupabaseClient, list: Account[], firstRun: boolean): Pro
     // Stálý rozvrh některé Bakaláře nevydají (chyba 500) – pak se složí z aktuálních týdnů
     if (weekData[account.group]) {
       try {
-        permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods);
+        permanent[account.group] = parsePermanent(await get<BakTimetable>(token, "timetable/permanent", account.group), ctx.periods, account.group);
       } catch (e) {
         if (!(e instanceof BakalariError)) throw e;
         permanentFailed = true;

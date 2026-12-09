@@ -26,6 +26,7 @@ interface BakChange {
 interface BakAtom {
   HourId?: number | null;
   CycleIds?: string[] | null;
+  GroupIds?: string[] | null;
   SubjectId?: string | null;
   TeacherId?: string | null;
   RoomId?: string | null;
@@ -48,6 +49,7 @@ export interface BakTimetable {
   Subjects?: Ref[] | null;
   Teachers?: Ref[] | null;
   Rooms?: Ref[] | null;
+  Groups?: Ref[] | null;
 }
 
 export interface BakHomework {
@@ -155,6 +157,24 @@ const RANK: Record<ActualLesson["kind"], number> = { lesson: 0, event: 1, cancel
 
 const byId = (list: Ref[] | null | undefined) => new Map((list ?? []).filter((r) => r.Id != null).map((r) => [String(r.Id), r]));
 
+/** Číslo skupiny z názvu skupiny v Bakalářích („I1.M S1 - Skupina 1“ → 1), jinak null */
+function groupNumber(ref: Ref | undefined): number | null {
+  const text = norm([clean(ref?.Abbrev), clean(ref?.Name)].join(" "));
+  const nums = new Set([...text.matchAll(/(?:^|[^A-Z0-9])(?:S|SK|SKUP|SKUPINA)\.?\s*(\d)(?![0-9])/g)].map((m) => Number(m[1])));
+  return nums.size === 1 ? [...nums][0] : null;
+}
+
+/**
+ * Bakaláři u účtu jedné skupiny občas pošlou i hodinu druhé skupiny (např. DIG
+ * skupiny 2 v rozvrhu žáka skupiny 1). Taková hodina se přeskočí.
+ */
+function otherGroupAtom(atom: BakAtom, groups: Map<string, Ref>, group: StudyGroup | undefined): boolean {
+  if (!group || !atom.GroupIds?.length) return false;
+  const own = group === "S1" ? 1 : 2;
+  const nums = atom.GroupIds.map((id) => groupNumber(groups.get(String(id))));
+  return nums.every((n) => n !== null && n !== own);
+}
+
 /** Zkratka týdne cyklu: „A“, „B“… (jedno velké písmeno, jinak null) */
 export function cycleLetter(ref: Ref | undefined): string | null {
   const v = norm(clean(ref?.Abbrev) || clean(ref?.Name)).replace(/[^A-Z]/g, "");
@@ -180,8 +200,9 @@ function hourMap(json: BakTimetable, periods: { lesson_number: number; start_tim
  * Aktuální rozvrh jednoho účtu → všechny hodiny týdne (i se změnami) a volné
  * dny. Hodiny se párují podle čísla hodiny, jinak podle začátku hodiny.
  */
-export function parseTimetable(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]): ParsedTimetable {
+export function parseTimetable(json: BakTimetable, periods: { lesson_number: number; start_time: string }[], group?: StudyGroup): ParsedTimetable {
   const subjects = byId(json.Subjects);
+  const groups = byId(json.Groups);
   const teachers = byId(json.Teachers);
   const rooms = byId(json.Rooms);
   const cycles = byId(json.Cycles);
@@ -202,7 +223,7 @@ export function parseTimetable(json: BakTimetable, periods: { lesson_number: num
     const here = new Map<number, ActualLesson>();
     for (const atom of day.Atoms ?? []) {
       const lesson = atom.HourId != null ? hours.get(atom.HourId) : undefined;
-      if (lesson === undefined) continue;
+      if (lesson === undefined || otherGroupAtom(atom, groups, group)) continue;
       for (const id of atom.CycleIds ?? []) {
         const letter = cycleLetter(cycles.get(String(id)));
         if (letter) cycleVotes.set(letter, (cycleVotes.get(letter) ?? 0) + 1);
@@ -395,8 +416,9 @@ export function permanentFromWeeks(weeks: { monday: string; parsed: ParsedTimeta
 }
 
 /** Stálý rozvrh jednoho účtu (odpověď /timetable/permanent). */
-export function parsePermanent(json: BakTimetable, periods: { lesson_number: number; start_time: string }[]): ParsedPermanent {
+export function parsePermanent(json: BakTimetable, periods: { lesson_number: number; start_time: string }[], group?: StudyGroup): ParsedPermanent {
   const subjects = byId(json.Subjects);
+  const groups = byId(json.Groups);
   const teachers = byId(json.Teachers);
   const rooms = byId(json.Rooms);
   const cycles = byId(json.Cycles);
@@ -408,7 +430,7 @@ export function parsePermanent(json: BakTimetable, periods: { lesson_number: num
     for (const atom of d.Atoms ?? []) {
       const lesson = atom.HourId != null ? hours.get(atom.HourId) : undefined;
       const subject = atom.SubjectId ? subjects.get(String(atom.SubjectId)) : undefined;
-      if (lesson === undefined || !subject) continue;
+      if (lesson === undefined || !subject || otherGroupAtom(atom, groups, group)) continue;
       const base = {
         day,
         lesson,

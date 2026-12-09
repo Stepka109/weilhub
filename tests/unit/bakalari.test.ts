@@ -115,6 +115,35 @@ describe("Bakaláři – rozvrh", () => {
   });
 
 
+  it("hodinu druhé skupiny z účtu skupiny 1 přeskočí", () => {
+    const json = timetable([]);
+    json.Groups = [
+      { Id: "g0", Abbrev: "I1.M", Name: "Celá třída" },
+      { Id: "g1", Abbrev: "I1.M S1", Name: "Skupina 1" },
+      { Id: "g2", Abbrev: "I1.M S2", Name: "Skupina 2" },
+    ];
+    json.Teachers = [...(json.Teachers ?? []), { Id: "t2", Abbrev: "Stu", Name: "Mgr. Lucia Studená" }];
+    json.Rooms = [...(json.Rooms ?? []), { Id: "r2", Abbrev: "S205", Name: "" }];
+    json.Days = [
+      {
+        Date: "2026-12-07T00:00:00+01:00",
+        DayType: "WorkDay",
+        Atoms: [
+          { HourId: 3, SubjectId: "s1", TeacherId: "t2", RoomId: "r2", GroupIds: ["g2"] },
+          { HourId: 3, SubjectId: "s1", TeacherId: "t1", RoomId: "r1", GroupIds: ["g1"] },
+          { HourId: 4, SubjectId: "s2", TeacherId: "t1", RoomId: "r1", GroupIds: ["g0"] },
+        ],
+      },
+    ];
+    const s1 = parseTimetable(json, periods, "S1");
+    expect(s1.actual).toEqual([
+      expect.objectContaining({ lesson: 1, teacher: "Mgr. Vojtěch Hořánek", room: "S203" }),
+      expect.objectContaining({ lesson: 2, subjectAbbr: "ZSV" }),
+    ]);
+    const s2 = parseTimetable(json, periods, "S2");
+    expect(s2.actual[0]).toEqual(expect.objectContaining({ lesson: 1, teacher: "Mgr. Lucia Studená", room: "S205" }));
+  });
+
   it("rozpozná odpadlou hodinu, suplování, akci a volný den", () => {
     const parsed = parseTimetable(
       timetable([
