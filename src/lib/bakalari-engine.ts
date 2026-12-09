@@ -31,6 +31,7 @@ import {
  */
 
 const INTERVAL_MIN = 20;
+const FAILED_INTERVAL_MIN = 180;
 const MAX_PUSH = 8;
 
 interface Account {
@@ -105,8 +106,12 @@ async function login(account: Account): Promise<string> {
   if (res.status === 401 && (await res.clone().text()).includes("You will be let in shortly")) {
     throw new BakalariError(`Přihlášení účtu ${account.group} zastavila ochrana hostingu (WEDOS.protection).`);
   }
+  if (res.status === 429) {
+    throw new BakalariError(`Příliš mnoho pokusů o přihlášení (${account.group}) – Bakaláři nebo hosting dočasně brzdí, zkus to později.`);
+  }
   if (res.status === 400 || res.status === 401) {
-    throw new BakalariError(`Přihlášení účtu ${account.group} do Bakalářů se nezdařilo (špatné jméno nebo heslo?).`);
+    const detail = await errorDetail(res);
+    throw new BakalariError(`Přihlášení účtu ${account.group} do Bakalářů se nezdařilo (chyba ${res.status}${detail ? `: ${detail}` : ""}).`);
   }
   if (!res.ok) throw new BakalariError(`Bakaláři odpověděli chybou ${res.status} při přihlášení (${account.group}).`);
   const json = (await res.json()) as { access_token?: string };
@@ -203,6 +208,14 @@ export async function runBakalariSyncWith(db: SupabaseClient | null, opts: { for
   const list = accounts();
   if (!list.length) return { ok: false, message: "Chybí přihlašovací údaje do Bakalářů (BAKALARI_S1_USERNAME / _PASSWORD)." };
   if (!db) return { ok: false, message: "Chybí servisní klíč Supabase (SUPABASE_SECRET_KEY)." };
+
+  // Po chybě se automaticky zkouší jen jednou za FAILED_INTERVAL_MIN – ať se účty nezablokují častým přihlašováním
+  if (!opts.force) {
+    const { data: last } = await db.from("bakalari_sync").select("ok, finished_at").maybeSingle();
+    if (last?.ok === false && last.finished_at && Date.now() - new Date(last.finished_at).getTime() < FAILED_INTERVAL_MIN * 60_000) {
+      return { ok: false, skipped: true, message: "Poslední synchronizace selhala, další automatický pokus později." };
+    }
+  }
 
   // Zámek: jen jeden běh najednou a nejvýš jednou za INTERVAL_MIN minut
   const now = new Date();
