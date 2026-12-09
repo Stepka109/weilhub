@@ -72,6 +72,9 @@ async function bakFetch(path: string, init: RequestInit): Promise<Response> {
   if (!proxy || !key) return fetch(`${BAKALARI_URL}${path}`, init);
   const headers = new Headers(init.headers);
   headers.set("X-WeilHub-Key", key);
+  // Ochrana hostingu (WEDOS.protection) zastavuje klienty s krátkým / neznámým User-Agent
+  headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 WeilHub/1.0");
+  headers.set("Accept-Language", "cs-CZ,cs;q=0.9");
   // Token jen ve vlastní hlavičce – s Authorization dotaz zastaví ochrana hostingu (WEDOS.protection)
   const auth = headers.get("Authorization");
   if (auth) headers.set("X-Bak-Auth", auth);
