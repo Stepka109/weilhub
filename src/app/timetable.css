@@ -315,3 +315,21 @@
   }
   :root:not([data-theme="light"]) { --tt-legend-cell: #232325; --tt-legend-border: #3a3a3c; }
 }
+
+/* Karta „Dnes“ na nástěnce: hodiny jako řádky se stejnými barvami a ohraničením změn jako v mřížce */
+.wh-tt :where(.tt-row) {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  min-height: 56px; padding: 8px 14px 8px 30px; border-radius: 12px;
+  background: var(--tt-cell); border: 1px solid var(--tt-cell-border); color: var(--wh-text);
+}
+.wh-tt .tt-row .tt-tag { left: -1px; }
+.wh-tt .tt-row .tt-code { display: block; font-size: 1.05rem; }
+.wh-tt .tt-row .tt-sub { display: block; font-size: .8rem; color: var(--wh-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wh-tt .tt-row .tt-time { display: flex; flex-direction: column; width: 84px; flex: 0 0 auto; font-size: .78rem; color: var(--wh-muted); font-variant-numeric: tabular-nums; }
+.wh-tt .tt-row .tt-time b { font-family: var(--font-display); font-size: .95rem; color: var(--wh-text); }
+.wh-tt .tt-row .tt-room { font-size: .85rem; font-weight: 600; flex: 0 0 auto; }
+.wh-tt .tt-row.st-cancelled .tt-sub { text-decoration: none; }
+.wh-tt .tt-row.st-cancelled .tt-time b { color: var(--tt-cancelled-text); }
+.wh-tt .tt-row.st-holiday { background: var(--tt-state-bg); border: 2px solid var(--tt-purple); }
+.wh-tt .tt-row.st-holiday .tt-tag { background: var(--tt-purple); }
+.wh-tt .tt-row.is-now.st-default { background: var(--tt-now-bg); }

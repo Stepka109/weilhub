@@ -46,7 +46,8 @@ import {
 import { AssignmentDialog } from "@/components/portal/assignment-dialog";
 import { LessonCountdown } from "@/components/portal/lesson-countdown";
 import { getTimetableWeek } from "@/lib/data/timetable";
-import { dayLessons } from "@/lib/widget";
+import { dayLessons, type WidgetLesson } from "@/lib/widget";
+import { STATUS_LABEL, minutes, type DayRow } from "@/lib/timetable";
 import { PollCard } from "@/components/portal/poll-card";
 import { CanteenCard } from "@/components/portal/canteen-menu";
 import { canteenDayFor, getCanteenMenu } from "@/lib/canteen";
@@ -120,33 +121,11 @@ export default async function DashboardPage() {
   const cards: Record<CardKey, React.ReactNode> = {
     today: (
       <DashCard title="Dnes" href="/rozvrh" icon={CalendarDays}>
-        {todayLessons.length === 0 ? (
-          <Empty>Dnes žádné hodiny</Empty>
-        ) : (
-          <ol className="divide-y divide-line/70">
-            {todayLessons.map((l, i) => (
-              <li
-                key={i}
-                className={cn(
-                  "flex items-center gap-3 py-2",
-                  l.status === "cancelled" && "text-muted line-through",
-                )}
-              >
-                <span className="w-5 text-right font-display text-sm font-semibold text-muted tabular-nums">
-                  {l.lesson}.
-                </span>
-                <span className="w-24 text-sm text-muted tabular-nums">
-                  {l.start}–{l.end}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold text-ink">
-                  {l.code || l.name}
-                </span>
-                {l.group !== "all" && <GroupBadge group={l.group} />}
-                <span className="text-sm text-muted">{l.room}</span>
-              </li>
-            ))}
-          </ol>
-        )}
+        <TodayTimetable
+          lessons={todayLessons}
+          dayOverride={todayRow?.dayOverride ?? null}
+          nowMin={nowMinutes()}
+        />
       </DashCard>
     ),
     tests: (
@@ -408,6 +387,106 @@ function DashCard({
       </Link>
       {children}
     </section>
+  );
+}
+
+const TT_TAG: Partial<Record<WidgetLesson["status"], string>> = {
+  changed: "S",
+  roomchanged: "M",
+  event: "A",
+  cancelled: "O",
+  new: "N",
+};
+
+/** Dnešní rozvrh ve stejném vizuálním jazyce jako mřížka v sekci Rozvrh (barvy a ohraničení změn). */
+function TodayTimetable({
+  lessons,
+  dayOverride,
+  nowMin,
+}: {
+  lessons: WidgetLesson[];
+  dayOverride: DayRow["dayOverride"];
+  nowMin: number;
+}) {
+  if (dayOverride) {
+    return (
+      <div className="wh-tt">
+        <div
+          className={cn(
+            "tt-row",
+            dayOverride.kind === "holiday" ? "st-holiday" : "st-event",
+          )}
+        >
+          <span className="tt-tag">
+            {dayOverride.kind === "holiday" ? "V" : "A"}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="tt-code">{dayOverride.title}</span>
+            {(dayOverride.room || dayOverride.teacher) && (
+              <span className="tt-sub">
+                {[dayOverride.room, dayOverride.teacher]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </span>
+        </div>
+      </div>
+    );
+  }
+  if (lessons.length === 0) return <Empty>Dnes žádné hodiny</Empty>;
+  return (
+    <ol className="wh-tt space-y-2">
+      {lessons.map((l, i) => {
+        const tag = TT_TAG[l.status];
+        const now =
+          l.status !== "cancelled" &&
+          minutes(l.start) <= nowMin &&
+          nowMin < minutes(l.end);
+        const sub =
+          l.status === "default"
+            ? l.name
+            : [
+                STATUS_LABEL[l.status],
+                l.detail && l.detail !== l.teacher ? l.detail : l.name,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+        return (
+          <li
+            key={i}
+            className={cn(
+              "tt-row",
+              `st-${l.status}`,
+              l.status === "cancelled" &&
+                l.accent === "green" &&
+                "st-cancelled-green",
+              now && "is-now",
+            )}
+          >
+            {tag && <span className="tt-tag">{tag}</span>}
+            <span className="tt-time">
+              <b>
+                {l.lessonTo > l.lesson
+                  ? `${l.lesson}.–${l.lessonTo}.`
+                  : `${l.lesson}.`}
+              </b>
+              {l.start}–{l.end}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="tt-code">{l.code || l.name}</span>
+              {sub && <span className="tt-sub">{sub}</span>}
+            </span>
+            {l.group !== "all" && (
+              <span className="tt-group" data-g={l.group}>
+                {l.group}
+              </span>
+            )}
+            {l.room && <span className="tt-room">{l.room}</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
