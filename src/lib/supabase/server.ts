@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabasePublicKey, supabaseUrl } from "./config";
+import { shareActive, shareClient } from "@/lib/share";
 
 /**
  * Supabase klient pro Server Components, Server Actions a Route Handlery.
@@ -9,6 +10,17 @@ import { supabasePublicKey, supabaseUrl } from "./config";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  const real = sessionClient(cookieStore);
+  // Sdílený odkaz pro ukázku (jen náhled): práva sdíleného uživatele, jen čtení
+  const share = await shareActive();
+  if (share) {
+    const client = await shareClient(share.userId);
+    if (client) return client as unknown as typeof real;
+  }
+  return real;
+}
+
+function sessionClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
 
   return createServerClient(supabaseUrl, supabasePublicKey, {
     cookies: {

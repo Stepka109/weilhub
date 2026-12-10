@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { AppRole, Profile } from "@/lib/types";
+import { SHARE_READONLY, shareActive } from "@/lib/share";
 
 export interface SessionUser {
   id: string;
@@ -27,6 +28,9 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     .eq("id", data.user.id)
     .maybeSingle();
 
+  // Ve sdíleném odkazu jen pohled studenta – žádná administrace
+  const share = await shareActive();
+  if (share && profile) (profile as Profile).role = "student";
   return { id: data.user.id, email: data.user.email ?? null, profile: (profile as Profile | null) ?? null };
 });
 
@@ -62,6 +66,7 @@ export async function requireAdmin() {
 export type ActionAuth = { error: string } | { user: SessionUser & { profile: Profile } };
 
 export async function getActionUser(minRole: "student" | "staff" | "admin" = "student"): Promise<ActionAuth> {
+  if (await shareActive()) return { error: SHARE_READONLY };
   const user = await getSessionUser();
   if (!user) return { error: "Nejste přihlášeni. Přihlaste se prosím znovu." };
   if (!user.profile || user.profile.status !== "approved") {

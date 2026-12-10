@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabasePublicKey, supabaseUrl } from "@/lib/supabase/config";
+import { SHARE_COOKIE, shareTokenValid } from "@/lib/share-cookie";
 
-const PUBLIC_PATHS = ["/prihlaseni", "/registrace", "/zapomenute-heslo", "/auth", "/offline"];
+const PUBLIC_PATHS = ["/prihlaseni", "/registrace", "/zapomenute-heslo", "/auth", "/offline", "/sdileni"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -38,7 +39,10 @@ export async function proxy(request: NextRequest) {
   const isLoggedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!isLoggedIn && !isPublic(pathname) && !pathname.startsWith("/api/")) {
+  const shared = !isLoggedIn && shareTokenValid(request.cookies.get(SHARE_COOKIE)?.value);
+  if (shared && pathname.startsWith("/admin")) return NextResponse.redirect(new URL("/", request.url));
+
+  if (!isLoggedIn && !shared && !isPublic(pathname) && !pathname.startsWith("/api/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/prihlaseni";
     url.search = "";

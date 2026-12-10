@@ -1,6 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { SHARE_COOKIE } from "@/lib/share-cookie";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -117,6 +118,11 @@ export async function signUp(input: z.input<typeof registerSchema>): Promise<Act
 }
 
 export async function signOut() {
+  const store = await cookies();
+  if (store.get(SHARE_COOKIE)) {
+    store.delete(SHARE_COOKIE);
+    redirect("/prihlaseni");
+  }
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
