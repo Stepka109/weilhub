@@ -2,12 +2,27 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Archive, ClipboardCheck, EyeOff, MoreHorizontal, Paperclip, Pencil, Send, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ClipboardCheck,
+  EyeOff,
+  MoreHorizontal,
+  Paperclip,
+  Pencil,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AdminTable, StatusBadge, Td, Tr } from "@/components/admin/common";
 import { setStatus } from "@/lib/actions/admin/content";
 import { deleteAssignment } from "@/lib/actions/admin/materials";
@@ -24,13 +39,23 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
   const [tab, setTab] = React.useState<"active" | "past" | "all">("active");
   const today = todayIso();
   const rows = assignments
-    .filter((a) => (tab === "active" ? a.due_date >= today && a.status !== "archived" : tab === "past" ? a.due_date < today || a.status === "archived" : true))
-    .sort((a, b) => (tab === "active" ? a.due_date.localeCompare(b.due_date) : b.due_date.localeCompare(a.due_date)));
+    .filter((a) =>
+      tab === "active"
+        ? a.due_date >= today && a.status !== "archived"
+        : tab === "past"
+          ? a.due_date < today || a.status === "archived"
+          : true,
+    )
+    .sort((a, b) =>
+      tab === "active"
+        ? a.due_date.localeCompare(b.due_date)
+        : b.due_date.localeCompare(a.due_date),
+    );
 
   return (
     <>
       <div className="mb-4 flex">
-        <div className="inline-flex gap-1 rounded-full border border-line bg-card p-1 shadow-card">
+        <div className="inline-flex gap-1 rounded-full border border-line bg-card p-1">
           {(
             [
               ["active", "Aktivní"],
@@ -43,7 +68,7 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
               type="button"
               onClick={() => setTab(k)}
               aria-pressed={tab === k}
-              className={`h-9 rounded-full px-4 text-sm font-medium transition-colors ${tab === k ? "bg-primary text-on-primary" : "text-muted hover:bg-slate-soft"}`}
+              className={`h-9 rounded-full px-4 text-sm font-medium transition-colors ${tab === k ? "bg-ink text-card" : "text-muted hover:bg-slate-soft"}`}
             >
               {label}
             </button>
@@ -52,14 +77,23 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyState icon={ClipboardCheck} title="Žádné úkoly" description="V tomto výběru nejsou žádné úkoly." />
+          <EmptyState
+            icon={ClipboardCheck}
+            title="Žádné úkoly"
+            description="V tomto výběru nejsou žádné úkoly."
+          />
         </Card>
       ) : (
-        <AdminTable head={["Název", "Předmět", "Zadáno", "Termín", "Stav", "Akce"]}>
+        <AdminTable
+          head={["Název", "Předmět", "Zadáno", "Termín", "Stav", "Akce"]}
+        >
           {rows.map((a) => (
             <Tr key={a.id}>
               <Td>
-                <Link href={`/admin/ukoly/${a.id}`} className="font-medium text-ink hover:text-primary">
+                <Link
+                  href={`/admin/ukoly/${a.id}`}
+                  className="font-medium text-ink hover:text-primary"
+                >
                   {a.title}
                 </Link>
                 {a.files.length > 0 && (
@@ -76,7 +110,10 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
               <Td label="Zadáno" className="whitespace-nowrap text-muted">
                 {formatDate(a.assigned_on)}
               </Td>
-              <Td label="Termín" className="whitespace-nowrap font-medium text-ink">
+              <Td
+                label="Termín"
+                className="whitespace-nowrap font-medium text-ink"
+              >
                 {formatDue(a.due_date, a.due_time)}
               </Td>
               <Td>
@@ -85,7 +122,12 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
               <Td className="md:text-right">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon-sm" aria-label={`Akce pro ${a.title}`} className="mt-2 md:mt-0">
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={`Akce pro ${a.title}`}
+                      className="mt-2 md:mt-0"
+                    >
                       <MoreHorizontal />
                     </Button>
                   </DropdownMenuTrigger>
@@ -96,16 +138,28 @@ export function AssignmentsTable({ assignments }: { assignments: Row[] }) {
                       </Link>
                     </DropdownMenuItem>
                     {a.status === "published" ? (
-                      <DropdownMenuItem onSelect={() => run(() => setStatus("assignments", a.id, "draft"))}>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          run(() => setStatus("assignments", a.id, "draft"))
+                        }
+                      >
                         <EyeOff /> Stáhnout z publikace
                       </DropdownMenuItem>
                     ) : (
-                      <DropdownMenuItem onSelect={() => run(() => setStatus("assignments", a.id, "published"))}>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          run(() => setStatus("assignments", a.id, "published"))
+                        }
+                      >
                         <Send /> Publikovat
                       </DropdownMenuItem>
                     )}
                     {a.status !== "archived" && (
-                      <DropdownMenuItem onSelect={() => run(() => setStatus("assignments", a.id, "archived"))}>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          run(() => setStatus("assignments", a.id, "archived"))
+                        }
+                      >
                         <Archive /> Archivovat
                       </DropdownMenuItem>
                     )}

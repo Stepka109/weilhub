@@ -14,24 +14,61 @@ import { addDonation, deleteDonation } from "@/lib/actions/admin/donations";
 import { formatDate } from "@/lib/dates";
 import type { Donation } from "@/lib/data/admin";
 
-const czk = (n: number) => new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK", maximumFractionDigits: 2 }).format(n);
+const czk = (n: number) =>
+  new Intl.NumberFormat("cs-CZ", {
+    style: "currency",
+    currency: "CZK",
+    maximumFractionDigits: 2,
+  }).format(n);
 
-export function DonationsManager({ donations, users, today }: { donations: Donation[]; users: { id: string; display_name: string }[]; today: string }) {
-  const [form, setForm] = React.useState({ user_id: "", amount: "", donated_on: today, note: "" });
+export function DonationsManager({
+  donations,
+  users,
+  today,
+}: {
+  donations: Donation[];
+  users: { id: string; display_name: string }[];
+  today: string;
+}) {
+  const [form, setForm] = React.useState({
+    user_id: "",
+    amount: "",
+    donated_on: today,
+    note: "",
+  });
   const [pending, startTransition] = React.useTransition();
 
   const total = donations.reduce((s, d) => s + d.amount, 0);
-  const byUser = new Map<string, { name: string; avatar: string | null; total: number; count: number }>();
+  const byUser = new Map<
+    string,
+    { name: string; avatar: string | null; total: number; count: number }
+  >();
   for (const d of donations) {
-    const prev = byUser.get(d.user_id) ?? { name: d.user?.display_name ?? "Smazaný uživatel", avatar: d.user?.avatar_path ?? null, total: 0, count: 0 };
-    byUser.set(d.user_id, { ...prev, total: prev.total + d.amount, count: prev.count + 1 });
+    const prev = byUser.get(d.user_id) ?? {
+      name: d.user?.display_name ?? "Smazaný uživatel",
+      avatar: d.user?.avatar_path ?? null,
+      total: 0,
+      count: 0,
+    };
+    byUser.set(d.user_id, {
+      ...prev,
+      total: prev.total + d.amount,
+      count: prev.count + 1,
+    });
   }
-  const supporters = [...byUser.entries()].sort((a, b) => b[1].total - a[1].total);
+  const supporters = [...byUser.entries()].sort(
+    (a, b) => b[1].total - a[1].total,
+  );
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const res = await addDonation({ user_id: form.user_id, amount: form.amount.replace(",", "."), donated_on: form.donated_on, note: form.note });
+      const res = await addDonation({
+        user_id: form.user_id,
+        amount: form.amount.replace(",", "."),
+        donated_on: form.donated_on,
+        note: form.note,
+      });
       if (!res.ok) return void toast.error(res.error);
       toast.success(res.message ?? "Uloženo.");
       setForm({ user_id: "", amount: "", donated_on: today, note: "" });
@@ -41,10 +78,21 @@ export function DonationsManager({ donations, users, today }: { donations: Donat
   return (
     <div className="space-y-8">
       <Card>
-        <CardHeader title="Zapsat příspěvek" description="Po zapsání dostane uživatel korunku u avataru." />
-        <form onSubmit={submit} className="grid gap-4 px-5 pt-4 pb-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_2fr_auto] lg:items-end">
+        <CardHeader
+          title="Zapsat příspěvek"
+          description="Po zapsání dostane uživatel korunku u avataru."
+        />
+        <form
+          onSubmit={submit}
+          className="grid gap-4 px-5 pt-4 pb-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_2fr_auto] lg:items-end"
+        >
           <Field label="Kdo přispěl" htmlFor="don-user" required>
-            <Select id="don-user" value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })} required>
+            <Select
+              id="don-user"
+              value={form.user_id}
+              onChange={(e) => setForm({ ...form, user_id: e.target.value })}
+              required
+            >
               <option value="">Vyber uživatele…</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -54,13 +102,32 @@ export function DonationsManager({ donations, users, today }: { donations: Donat
             </Select>
           </Field>
           <Field label="Částka (Kč)" htmlFor="don-amount" required>
-            <Input id="don-amount" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="100" required />
+            <Input
+              id="don-amount"
+              inputMode="decimal"
+              value={form.amount}
+              onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              placeholder="100"
+              required
+            />
           </Field>
           <Field label="Datum" htmlFor="don-date" required>
-            <Input id="don-date" type="date" value={form.donated_on} onChange={(e) => setForm({ ...form, donated_on: e.target.value })} required />
+            <Input
+              id="don-date"
+              type="date"
+              value={form.donated_on}
+              onChange={(e) => setForm({ ...form, donated_on: e.target.value })}
+              required
+            />
           </Field>
           <Field label="Poznámka" htmlFor="don-note">
-            <Input id="don-note" value={form.note} maxLength={300} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Nepovinné" />
+            <Input
+              id="don-note"
+              value={form.note}
+              maxLength={300}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              placeholder="Nepovinné"
+            />
           </Field>
           <Button type="submit" loading={pending}>
             {!pending && <Plus aria-hidden />} Zapsat
@@ -79,15 +146,31 @@ export function DonationsManager({ donations, users, today }: { donations: Donat
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {supporters.map(([id, s]) => (
-              <li key={id} className="flex items-center gap-3 rounded-card border border-line bg-card p-4 shadow-card">
-                <UserAvatar name={s.name} path={s.avatar} supporter className="size-10" />
+              <li
+                key={id}
+                className="flex items-center gap-3 rounded-card border border-line bg-card p-4"
+              >
+                <UserAvatar
+                  name={s.name}
+                  path={s.avatar}
+                  supporter
+                  className="size-10"
+                />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-ink">{s.name}</span>
+                  <span className="block truncate font-medium text-ink">
+                    {s.name}
+                  </span>
                   <span className="block text-xs text-muted">
-                    {s.count === 1 ? "1 příspěvek" : s.count < 5 ? `${s.count} příspěvky` : `${s.count} příspěvků`}
+                    {s.count === 1
+                      ? "1 příspěvek"
+                      : s.count < 5
+                        ? `${s.count} příspěvky`
+                        : `${s.count} příspěvků`}
                   </span>
                 </span>
-                <span className="font-semibold text-ink tabular-nums">{czk(s.total)}</span>
+                <span className="font-semibold text-ink tabular-nums">
+                  {czk(s.total)}
+                </span>
               </li>
             ))}
           </ul>
@@ -103,9 +186,14 @@ export function DonationsManager({ donations, users, today }: { donations: Donat
             {donations.map((d) => (
               <Tr key={d.id}>
                 <Td>
-                  <span className="font-medium text-ink">{d.user?.display_name ?? "Smazaný uživatel"}</span>
+                  <span className="font-medium text-ink">
+                    {d.user?.display_name ?? "Smazaný uživatel"}
+                  </span>
                 </Td>
-                <Td label="Částka" className="font-semibold whitespace-nowrap text-ink tabular-nums">
+                <Td
+                  label="Částka"
+                  className="font-semibold whitespace-nowrap text-ink tabular-nums"
+                >
                   {czk(d.amount)}
                 </Td>
                 <Td label="Datum" className="whitespace-nowrap text-muted">

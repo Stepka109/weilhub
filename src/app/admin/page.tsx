@@ -17,7 +17,12 @@ import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { AnimatedIcon } from "@/components/icons/animated-icon";
 import { StatCard, StatusBadge } from "@/components/admin/common";
 import { requireStaff } from "@/lib/auth";
-import { getAdminMaterials, getAdminStats, getAuditLogs, getFeedback } from "@/lib/data/admin";
+import {
+  getAdminMaterials,
+  getAdminStats,
+  getAuditLogs,
+  getFeedback,
+} from "@/lib/data/admin";
 import { FeedbackInbox } from "@/components/admin/feedback-inbox";
 import { formatDateTime } from "@/lib/dates";
 
@@ -43,17 +48,48 @@ const ENTITY: Record<string, string> = {
   donations: "Příspěvek",
   feedback: "Zpětná vazba",
 };
-const ACTION: Record<string, string> = { insert: "vytvořil(a)", update: "upravil(a)", delete: "smazal(a)" };
+const ACTION: Record<string, string> = {
+  insert: "vytvořil(a)",
+  update: "upravil(a)",
+  delete: "smazal(a)",
+};
 
 const QUICK = [
-  { href: "/admin/materialy/novy", label: "Nový materiál", icon: FilePlus2, anim: "bounce" as const },
-  { href: "/admin/ukoly/novy", label: "Nový úkol", icon: ClipboardCheck, anim: "pop" as const },
-  { href: "/admin/testy?novy=1", label: "Nový test", icon: FileCheck, anim: "wiggle" as const },
-  { href: "/admin/oznameni?novy=1", label: "Nové oznámení", icon: Megaphone, anim: "wiggle" as const },
-  { href: "/admin/predmety?novy=1", label: "Nový předmět", icon: BookOpen, anim: "pop" as const },
+  {
+    href: "/admin/materialy/novy",
+    label: "Materiál",
+    icon: FilePlus2,
+    anim: "bounce" as const,
+  },
+  {
+    href: "/admin/ukoly/novy",
+    label: "Úkol",
+    icon: ClipboardCheck,
+    anim: "pop" as const,
+  },
+  {
+    href: "/admin/testy?novy=1",
+    label: "Test",
+    icon: FileCheck,
+    anim: "wiggle" as const,
+  },
+  {
+    href: "/admin/oznameni?novy=1",
+    label: "Oznámení",
+    icon: Megaphone,
+    anim: "wiggle" as const,
+  },
+  {
+    href: "/admin/predmety?novy=1",
+    label: "Předmět",
+    icon: BookOpen,
+    anim: "pop" as const,
+  },
 ];
 
-export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
+export default async function AdminDashboard({
+  searchParams,
+}: PageProps<"/admin">) {
   const user = await requireStaff();
   const sp = await searchParams;
   const isAdmin = user.profile.role === "admin";
@@ -69,39 +105,89 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   return (
     <>
       {sp.pristup === "odepren" && (
-        <p className="mb-6 rounded-2xl bg-yellow px-4 py-3 text-sm text-yellow-ink" role="alert">
+        <p
+          className="mb-6 rounded-2xl bg-yellow px-4 py-3 text-sm text-yellow-ink"
+          role="alert"
+        >
           Tuto sekci může spravovat pouze administrátor.
         </p>
       )}
-      <PageHeader title="Administrace" description={`Vítej, ${user.profile.display_name}. Tady spravuješ veškerý obsah portálu.`} />
+      <PageHeader title="Přehled" />
 
-      <section aria-label="Statistiky" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <StatCard label="Aktivní předměty" value={stats.subjects} icon={BookOpen} tone="bg-lavender text-lavender-ink" />
-        <StatCard label="Publikované materiály" value={stats.materials} icon={FolderOpen} tone="bg-light-blue text-primary" />
-        <StatCard label="Aktivní úkoly" value={stats.assignments} icon={ClipboardCheck} tone="bg-mint text-mint-ink" />
-        <StatCard label="Nadcházející testy" value={stats.exams} icon={FileCheck} tone="bg-rose text-rose-ink" />
-        <StatCard label="Schválení uživatelé" value={stats.users} icon={Users} tone="bg-yellow text-yellow-ink" />
-      </section>
-
-      <section aria-label="Rychlé akce" className="mt-6 flex flex-wrap gap-2">
+      <section
+        aria-label="Rychlé akce"
+        className="grid grid-cols-3 gap-2.5 sm:grid-cols-5"
+      >
         {QUICK.map((q) => (
           <Link
             key={q.href}
             href={q.href}
-            className="group inline-flex h-11 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-medium text-ink shadow-card transition-colors hover:border-primary/40 hover:text-primary"
+            className="group relative flex flex-col items-center justify-center gap-1.5 rounded-card border border-line bg-card px-1.5 py-4 text-center transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25"
           >
-            <AnimatedIcon icon={q.icon} animation={q.anim} className="size-[18px] text-primary" />
-            {q.label}
+            <span className="grid size-11 place-items-center rounded-xl text-ink transition-colors group-hover:bg-accent/30">
+              <AnimatedIcon
+                icon={q.icon}
+                animation={q.anim}
+                className="size-7"
+              />
+            </span>
+            <span className="text-[0.82rem] leading-tight font-semibold text-ink">
+              {q.label}
+            </span>
+            <Plus
+              className="absolute top-2 right-2 size-3.5 text-muted"
+              aria-hidden
+            />
           </Link>
         ))}
+      </section>
+
+      <section
+        aria-label="Statistiky"
+        className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-5"
+      >
+        <StatCard
+          label="Předměty"
+          value={stats.subjects}
+          icon={BookOpen}
+          tone="bg-lavender text-lavender-ink"
+        />
+        <StatCard
+          label="Materiály"
+          value={stats.materials}
+          icon={FolderOpen}
+          tone="bg-sky text-sky-ink"
+        />
+        <StatCard
+          label="Aktivní úkoly"
+          value={stats.assignments}
+          icon={ClipboardCheck}
+          tone="bg-mint text-mint-ink"
+        />
+        <StatCard
+          label="Nadcházející testy"
+          value={stats.exams}
+          icon={FileCheck}
+          tone="bg-rose text-rose-ink"
+        />
+        <StatCard
+          label="Uživatelé"
+          value={stats.users}
+          icon={Users}
+          tone="bg-yellow text-yellow-ink"
+        />
       </section>
 
       {isAdmin && (
         <Card className="mt-6">
           <CardHeader
             title="Zprávy od uživatelů"
-            description={openFeedback ? `Nevyřízené: ${openFeedback}` : "Chyby, nápady a zpětná vazba. Vidí je jen administrátoři."}
-            icon={<MessageSquareText className="size-5 text-muted" aria-hidden />}
+            description={
+              openFeedback ? `Nevyřízené: ${openFeedback}` : undefined
+            }
+            icon={
+              <MessageSquareText className="size-5 text-muted" aria-hidden />
+            }
           />
           <FeedbackInbox items={feedback} />
         </Card>
@@ -112,7 +198,10 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           <CardHeader
             title="Naposledy upravené materiály"
             action={
-              <Link href="/admin/materialy" className="text-sm font-medium text-primary hover:underline">
+              <Link
+                href="/admin/materialy"
+                className="text-sm font-medium text-primary hover:underline"
+              >
                 Všechny
               </Link>
             }
@@ -123,7 +212,10 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
                 icon={FolderOpen}
                 title="Zatím žádné materiály"
                 action={
-                  <Link href="/admin/materialy/novy" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                  <Link
+                    href="/admin/materialy/novy"
+                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  >
                     <Plus className="size-4" /> Přidat první materiál
                   </Link>
                 }
@@ -132,10 +224,18 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
               <ul>
                 {recent.map((m) => (
                   <li key={m.id}>
-                    <Link href={`/admin/materialy/${m.id}`} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-bg">
-                      <NotebookPen className="size-4 shrink-0 text-muted" aria-hidden />
+                    <Link
+                      href={`/admin/materialy/${m.id}`}
+                      className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-bg"
+                    >
+                      <NotebookPen
+                        className="size-4 shrink-0 text-muted"
+                        aria-hidden
+                      />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-ink">{m.title}</span>
+                        <span className="block truncate font-medium text-ink">
+                          {m.title}
+                        </span>
                         <span className="block text-xs text-muted">
                           {m.subject?.name} · {formatDateTime(m.updated_at)}
                         </span>
@@ -151,17 +251,27 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Rozpracované koncepty" description={`Celkem konceptů: ${stats.drafts}`} />
+            <CardHeader
+              title="Rozpracované koncepty"
+              description={`Celkem konceptů: ${stats.drafts}`}
+            />
             <div className="px-3 pt-3 pb-4">
               {drafts.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted">Žádné rozpracované koncepty mezi posledními úpravami.</p>
+                <p className="px-3 py-4 text-sm text-muted">Žádné koncepty.</p>
               ) : (
                 <ul>
                   {drafts.map((m) => (
                     <li key={m.id}>
-                      <Link href={`/admin/materialy/${m.id}`} className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 hover:bg-bg">
-                        <span className="truncate font-medium text-ink">{m.title}</span>
-                        <span className="text-sm font-medium text-primary">Pokračovat</span>
+                      <Link
+                        href={`/admin/materialy/${m.id}`}
+                        className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 hover:bg-bg"
+                      >
+                        <span className="truncate font-medium text-ink">
+                          {m.title}
+                        </span>
+                        <span className="text-sm font-medium text-primary">
+                          Pokračovat
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -172,7 +282,10 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
 
           {isAdmin && (
             <Card>
-              <CardHeader title="Poslední administrativní akce" icon={<History className="size-5 text-muted" aria-hidden />} />
+              <CardHeader
+                title="Poslední změny"
+                icon={<History className="size-5 text-muted" aria-hidden />}
+              />
               <div className="px-5 pt-3 pb-5 sm:px-6">
                 {logs.length === 0 ? (
                   <p className="text-sm text-muted">Zatím žádné záznamy.</p>
@@ -180,13 +293,17 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
                   <ol className="space-y-3">
                     {logs.map((l) => (
                       <li key={l.id} className="text-sm">
-                        <span className="font-medium text-ink">{l.actor?.display_name ?? "Systém"}</span>{" "}
+                        <span className="font-medium text-ink">
+                          {l.actor?.display_name ?? "Systém"}
+                        </span>{" "}
                         <span className="text-muted">{ACTION[l.action]}</span>{" "}
                         <span className="text-ink">
                           {ENTITY[l.entity] ?? l.entity}
                           {l.summary ? ` „${l.summary}“` : ""}
                         </span>
-                        <span className="block text-xs text-muted">{formatDateTime(l.created_at)}</span>
+                        <span className="block text-xs text-muted">
+                          {formatDateTime(l.created_at)}
+                        </span>
                       </li>
                     ))}
                   </ol>

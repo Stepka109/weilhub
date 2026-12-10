@@ -3,7 +3,17 @@
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StudyGroupField } from "@/components/admin/study-group-field";
-import { CheckCircle2, CircleAlert, Eye, FileText, Loader2, NotebookPen, Save, Send, Undo2 } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  Eye,
+  FileText,
+  Loader2,
+  NotebookPen,
+  Save,
+  Send,
+  Undo2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -17,7 +27,14 @@ import { saveMaterial } from "@/lib/actions/admin/materials";
 import { renderTiptapHtml } from "@/lib/tiptap";
 import { formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import type { Material, MaterialFile, PublicationStatus, Subject, SubjectTopic, TiptapNode } from "@/lib/types";
+import type {
+  Material,
+  MaterialFile,
+  PublicationStatus,
+  Subject,
+  SubjectTopic,
+  TiptapNode,
+} from "@/lib/types";
 
 interface Values {
   title: string;
@@ -30,7 +47,11 @@ interface Values {
   content: TiptapNode | null;
 }
 
-type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: string } | { kind: "error"; message: string };
+type SaveState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved"; at: string }
+  | { kind: "error"; message: string };
 
 const DRAFT_KEY = (id: string | null) => `wh-material-draft:${id ?? "novy"}`;
 
@@ -48,16 +69,28 @@ export function MaterialForm({
   defaultSubject?: string;
 }) {
   const [id, setId] = React.useState<string | null>(material?.id ?? null);
-  const [status, setStatus] = React.useState<PublicationStatus>(material?.status ?? "draft");
-  const [files, setFiles] = React.useState<MaterialFile[]>(material?.files ?? []);
-  const [save, setSave] = React.useState<SaveState>(material ? { kind: "saved", at: material.updated_at } : { kind: "idle" });
+  const [status, setStatus] = React.useState<PublicationStatus>(
+    material?.status ?? "draft",
+  );
+  const [files, setFiles] = React.useState<MaterialFile[]>(
+    material?.files ?? [],
+  );
+  const [save, setSave] = React.useState<SaveState>(
+    material ? { kind: "saved", at: material.updated_at } : { kind: "idle" },
+  );
   const [preview, setPreview] = React.useState(false);
-  const [restore, setRestore] = React.useState<{ values: Values; at: string } | null>(null);
+  const [restore, setRestore] = React.useState<{
+    values: Values;
+    at: string;
+  } | null>(null);
   const [editorKey, setEditorKey] = React.useState(0);
 
   const defaults: Values = {
     title: material?.title ?? "",
-    subject_id: material?.subject_id ?? subjects.find((s) => s.slug === defaultSubject)?.id ?? "",
+    subject_id:
+      material?.subject_id ??
+      subjects.find((s) => s.slug === defaultSubject)?.id ??
+      "",
     topic_id: material?.topic_id ?? "",
     kind: material?.kind ?? "note",
     description: material?.description ?? "",
@@ -66,7 +99,17 @@ export function MaterialForm({
     content: material?.content ?? null,
   };
   const form = useForm<Values>({ defaultValues: defaults });
-  const { register, control, handleSubmit, watch, formState, setError, getValues, reset, trigger } = form;
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    formState,
+    setError,
+    getValues,
+    reset,
+    trigger,
+  } = form;
   const subjectId = watch("subject_id");
   const kind = watch("kind");
   const subject = subjects.find((s) => s.id === subjectId);
@@ -92,7 +135,10 @@ export function MaterialForm({
     const sub = watch((values) => {
       if (!formState.isDirty) return;
       try {
-        localStorage.setItem(DRAFT_KEY(id), JSON.stringify({ values, at: new Date().toISOString() }));
+        localStorage.setItem(
+          DRAFT_KEY(id),
+          JSON.stringify({ values, at: new Date().toISOString() }),
+        );
       } catch {
         /* nic */
       }
@@ -121,19 +167,30 @@ export function MaterialForm({
         kind: values.kind,
         description: values.description,
         material_date: values.material_date,
-        study_group: subjects.find((s) => s.id === values.subject_id)?.has_groups ? values.study_group : null,
+        study_group: subjects.find((s) => s.id === values.subject_id)
+          ?.has_groups
+          ? values.study_group
+          : null,
         // Čistá kopie dat – uzly editoru (např. vzorce) nejsou obyčejné objekty a server
         // by je dostal jen jako „temporary client reference“
-        content: values.kind === "note" && values.content ? JSON.parse(JSON.stringify(values.content)) : undefined,
+        content:
+          values.kind === "note" && values.content
+            ? JSON.parse(JSON.stringify(values.content))
+            : undefined,
         status: next,
       });
     } catch {
-      res = { ok: false as const, error: "Server je nedostupný. Obsah zůstal uložený v prohlížeči – zkuste to znovu." };
+      res = {
+        ok: false as const,
+        error:
+          "Server je nedostupný. Obsah zůstal uložený v prohlížeči – zkuste to znovu.",
+      };
     }
     if (!res.ok) {
       setSave({ kind: "error", message: res.error });
       toast.error(res.error);
-      for (const [k, msg] of Object.entries(res.fieldErrors ?? {})) if (msg?.[0]) setError(k as keyof Values, { message: msg[0] });
+      for (const [k, msg] of Object.entries(res.fieldErrors ?? {}))
+        if (msg?.[0]) setError(k as keyof Values, { message: msg[0] });
       return null;
     }
     const newId = res.data!.id;
@@ -157,7 +214,14 @@ export function MaterialForm({
   const submit = (next: PublicationStatus) =>
     handleSubmit(async () => {
       const ok = await persist(next);
-      if (ok) toast.success(next === "published" ? "Materiál byl publikován." : next === "archived" ? "Materiál byl archivován." : "Koncept byl uložen.");
+      if (ok)
+        toast.success(
+          next === "published"
+            ? "Materiál byl publikován."
+            : next === "archived"
+              ? "Materiál byl archivován."
+              : "Koncept byl uložen.",
+        );
     });
 
   /** Pro nahrání souboru musí materiál existovat – uložíme koncept. */
@@ -174,7 +238,11 @@ export function MaterialForm({
   async function uploadImage(file: File) {
     const parent = await ensureSaved();
     if (!parent) return null;
-    const uploaded = await uploadFile(file, { target: "material", parentId: parent, role: "inline" });
+    const uploaded = await uploadFile(file, {
+      target: "material",
+      parentId: parent,
+      role: "inline",
+    });
     return `/api/soubory/${uploaded.id}`;
   }
 
@@ -208,7 +276,10 @@ export function MaterialForm({
   return (
     <form onSubmit={(ev) => ev.preventDefault()} noValidate>
       {restore && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-yellow-ink/20 bg-yellow px-5 py-4 text-yellow-ink" role="status">
+        <div
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-yellow-ink/20 bg-yellow px-5 py-4 text-yellow-ink"
+          role="status"
+        >
           <span className="flex items-center gap-2 text-sm font-medium">
             <CircleAlert className="size-5 shrink-0" aria-hidden />
             Našli jsme neuložené změny z {formatDateTime(restore.at)}.
@@ -221,7 +292,9 @@ export function MaterialForm({
                 reset(restore.values, { keepDefaultValues: true });
                 setEditorKey((k) => k + 1);
                 setRestore(null);
-                toast.success("Neuložené změny byly obnoveny. Nezapomeňte je uložit.");
+                toast.success(
+                  "Neuložené změny byly obnoveny. Nezapomeňte je uložit.",
+                );
               }}
             >
               <Undo2 /> Obnovit
@@ -244,22 +317,56 @@ export function MaterialForm({
         <div className="min-w-0 space-y-6">
           <Card>
             <CardBody className="space-y-5">
-              <Field label="Název materiálu" htmlFor="m-title" required error={e.title?.message}>
-                <Input id="m-title" placeholder="např. Převody mezi číselnými soustavami" aria-invalid={!!e.title} {...register("title", { required: "Zadejte název materiálu." })} />
+              <Field
+                label="Název materiálu"
+                htmlFor="m-title"
+                required
+                error={e.title?.message}
+              >
+                <Input
+                  id="m-title"
+                  placeholder="např. Převody mezi číselnými soustavami"
+                  aria-invalid={!!e.title}
+                  {...register("title", {
+                    required: "Zadejte název materiálu.",
+                  })}
+                />
               </Field>
-              <Field label="Krátký popis" htmlFor="m-desc" hint="Zobrazí se v seznamu materiálů a ve výsledcích vyhledávání.">
-                <Textarea id="m-desc" rows={2} maxLength={1000} {...register("description")} />
+              <Field
+                label="Krátký popis"
+                htmlFor="m-desc"
+                hint="Zobrazí se v seznamu materiálů a ve výsledcích vyhledávání."
+              >
+                <Textarea
+                  id="m-desc"
+                  rows={2}
+                  maxLength={1000}
+                  {...register("description")}
+                />
               </Field>
               <Field label="Typ materiálu">
                 <Controller
                   control={control}
                   name="kind"
                   render={({ field }) => (
-                    <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+                    <div
+                      role="radiogroup"
+                      className="grid gap-2 sm:grid-cols-2"
+                    >
                       {(
                         [
-                          { v: "note", label: "Interní zápis", text: "Text napsaný přímo ve WeilHubu", icon: NotebookPen },
-                          { v: "file", label: "Soubor", text: "PDF, Word, prezentace, obrázek…", icon: FileText },
+                          {
+                            v: "note",
+                            label: "Interní zápis",
+                            text: "Text napsaný přímo ve WeilHubu",
+                            icon: NotebookPen,
+                          },
+                          {
+                            v: "file",
+                            label: "Soubor",
+                            text: "PDF, Word, prezentace, obrázek…",
+                            icon: FileText,
+                          },
                         ] as const
                       ).map((o) => (
                         <button
@@ -270,13 +377,27 @@ export function MaterialForm({
                           onClick={() => field.onChange(o.v)}
                           className={cn(
                             "flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors",
-                            field.value === o.v ? "border-primary bg-light-blue/40" : "border-line hover:border-line-strong",
+                            field.value === o.v
+                              ? "border-primary bg-light-blue/40"
+                              : "border-line hover:border-line-strong",
                           )}
                         >
-                          <o.icon className={cn("mt-0.5 size-5", field.value === o.v ? "text-primary" : "text-muted")} aria-hidden />
+                          <o.icon
+                            className={cn(
+                              "mt-0.5 size-5",
+                              field.value === o.v
+                                ? "text-primary"
+                                : "text-muted",
+                            )}
+                            aria-hidden
+                          />
                           <span>
-                            <span className="block font-medium text-ink">{o.label}</span>
-                            <span className="block text-sm text-muted">{o.text}</span>
+                            <span className="block font-medium text-ink">
+                              {o.label}
+                            </span>
+                            <span className="block text-sm text-muted">
+                              {o.text}
+                            </span>
                           </span>
                         </button>
                       ))}
@@ -291,11 +412,21 @@ export function MaterialForm({
             <Controller
               control={control}
               name="content"
-              render={({ field }) => <RichTextEditor key={editorKey} value={field.value} onChange={field.onChange} onUploadImage={uploadImage} />}
+              render={({ field }) => (
+                <RichTextEditor
+                  key={editorKey}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onUploadImage={uploadImage}
+                />
+              )}
             />
           ) : (
             <Card>
-              <CardHeader title="Hlavní soubor" description="PDF se studentům zobrazí přímo v aplikaci, ostatní formáty ke stažení." />
+              <CardHeader
+                title="Hlavní soubor"
+                description="PDF se studentům zobrazí přímo v aplikaci, ostatní formáty ke stažení."
+              />
               <CardBody>
                 <FileUploader
                   target="material"
@@ -308,14 +439,21 @@ export function MaterialForm({
                   onDelete={removeFile}
                   allowedTypes={allowedTypes}
                   maxMb={maxMb}
-                  label={mainFile ? "Nahrát nový soubor (nahradí stávající)" : "Nahrajte soubor materiálu"}
+                  label={
+                    mainFile
+                      ? "Nahrát nový soubor (nahradí stávající)"
+                      : "Nahrajte soubor materiálu"
+                  }
                 />
               </CardBody>
             </Card>
           )}
 
           <Card>
-            <CardHeader title="Přílohy" description="Doplňující soubory ke stažení (nepovinné)." />
+            <CardHeader
+              title="Přílohy"
+              description="Doplňující soubory ke stažení (nepovinné)."
+            />
             <CardBody>
               <FileUploader
                 target="material"
@@ -336,8 +474,17 @@ export function MaterialForm({
         <aside className="space-y-6 xl:sticky xl:top-8 xl:self-start">
           <Card>
             <CardBody className="space-y-5">
-              <Field label="Předmět" htmlFor="m-subject" required error={e.subject_id?.message}>
-                <Select id="m-subject" aria-invalid={!!e.subject_id} {...register("subject_id", { required: "Vyberte předmět." })}>
+              <Field
+                label="Předmět"
+                htmlFor="m-subject"
+                required
+                error={e.subject_id?.message}
+              >
+                <Select
+                  id="m-subject"
+                  aria-invalid={!!e.subject_id}
+                  {...register("subject_id", { required: "Vyberte předmět." })}
+                >
                   <option value="">Vyberte předmět…</option>
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -347,9 +494,27 @@ export function MaterialForm({
                   ))}
                 </Select>
               </Field>
-              {subject?.has_groups && <StudyGroupField id="m-group" what="Materiál" {...register("study_group")} />}
-              <Field label="Tematický okruh" htmlFor="m-topic" hint={subjectId && topics.length === 0 ? "Předmět zatím nemá témata (lze přidat ve správě předmětů)." : undefined}>
-                <Select id="m-topic" disabled={!topics.length} {...register("topic_id")}>
+              {subject?.has_groups && (
+                <StudyGroupField
+                  id="m-group"
+                  what="Materiál"
+                  {...register("study_group")}
+                />
+              )}
+              <Field
+                label="Tematický okruh"
+                htmlFor="m-topic"
+                hint={
+                  subjectId && topics.length === 0
+                    ? "Předmět zatím nemá témata (lze přidat ve správě předmětů)."
+                    : undefined
+                }
+              >
+                <Select
+                  id="m-topic"
+                  disabled={!topics.length}
+                  {...register("topic_id")}
+                >
                   <option value="">Bez tématu</option>
                   {topics.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -358,7 +523,11 @@ export function MaterialForm({
                   ))}
                 </Select>
               </Field>
-              <Field label="Datum materiálu" htmlFor="m-date" hint="Nepovinné, např. datum hodiny.">
+              <Field
+                label="Datum materiálu"
+                htmlFor="m-date"
+                hint="Nepovinné, např. datum hodiny."
+              >
                 <Input id="m-date" type="date" {...register("material_date")} />
               </Field>
             </CardBody>
@@ -368,35 +537,81 @@ export function MaterialForm({
             <CardBody className="space-y-3">
               <p className="flex items-center justify-between text-sm">
                 <span className="text-muted">Stav</span>
-                <span className="font-medium text-ink">{{ draft: "Koncept", published: "Publikováno", archived: "Archivováno" }[status]}</span>
+                <span className="font-medium text-ink">
+                  {
+                    {
+                      draft: "Koncept",
+                      published: "Publikováno",
+                      archived: "Archivováno",
+                    }[status]
+                  }
+                </span>
               </p>
-              <p className="flex min-h-5 items-center gap-1.5 text-sm" aria-live="polite">
+              <p
+                className="flex min-h-5 items-center gap-1.5 text-sm"
+                aria-live="polite"
+              >
                 {save.kind === "saving" && (
                   <>
-                    <Loader2 className="size-4 animate-spin text-primary" aria-hidden /> <span className="text-muted">Ukládám…</span>
+                    <Loader2
+                      className="size-4 animate-spin text-primary"
+                      aria-hidden
+                    />{" "}
+                    <span className="text-muted">Ukládám…</span>
                   </>
                 )}
                 {save.kind === "saved" && !formState.isDirty && (
                   <>
-                    <CheckCircle2 className="size-4 text-mint-ink" aria-hidden /> <span className="text-muted">Uloženo {formatDateTime(save.at)}</span>
+                    <CheckCircle2
+                      className="size-4 text-mint-ink"
+                      aria-hidden
+                    />{" "}
+                    <span className="text-muted">
+                      Uloženo {formatDateTime(save.at)}
+                    </span>
                   </>
                 )}
                 {formState.isDirty && save.kind !== "saving" && (
                   <>
-                    <CircleAlert className="size-4 text-yellow-ink" aria-hidden /> <span className="text-muted">Neuložené změny (záloha v prohlížeči)</span>
+                    <CircleAlert
+                      className="size-4 text-yellow-ink"
+                      aria-hidden
+                    />{" "}
+                    <span className="text-muted">
+                      Neuložené změny (záloha v prohlížeči)
+                    </span>
                   </>
                 )}
-                {save.kind === "error" && !formState.isDirty && <span className="text-rose-ink">{save.message}</span>}
+                {save.kind === "error" && !formState.isDirty && (
+                  <span className="text-rose-ink">{save.message}</span>
+                )}
               </p>
               <div className="grid gap-2 pt-2">
-                <Button onClick={submit("published")} loading={save.kind === "saving"}>
-                  {save.kind !== "saving" && <Send />} {status === "published" ? "Uložit a ponechat publikované" : "Publikovat"}
+                <Button
+                  onClick={submit("published")}
+                  loading={save.kind === "saving"}
+                >
+                  {save.kind !== "saving" && <Send />}{" "}
+                  {status === "published"
+                    ? "Uložit a ponechat publikované"
+                    : "Publikovat"}
                 </Button>
-                <Button variant="outline" onClick={submit(status === "published" ? "published" : "draft")} disabled={save.kind === "saving"}>
-                  <Save /> {status === "published" ? "Uložit změny" : "Uložit koncept"}
+                <Button
+                  variant="outline"
+                  onClick={submit(
+                    status === "published" ? "published" : "draft",
+                  )}
+                  disabled={save.kind === "saving"}
+                >
+                  <Save />{" "}
+                  {status === "published" ? "Uložit změny" : "Uložit koncept"}
                 </Button>
                 {status === "published" && (
-                  <Button variant="ghost" onClick={submit("draft")} disabled={save.kind === "saving"}>
+                  <Button
+                    variant="ghost"
+                    onClick={submit("draft")}
+                    disabled={save.kind === "saving"}
+                  >
                     Stáhnout z publikace
                   </Button>
                 )}
@@ -410,14 +625,34 @@ export function MaterialForm({
       </div>
 
       <Dialog open={preview} onOpenChange={setPreview}>
-        <DialogContent title={watch("title") || "Bez názvu"} description="Náhled – takto materiál uvidí studenti." wide>
-          {watch("description") && <p className="mb-4 text-muted">{watch("description")}</p>}
-          {kind === "note" ? (
-            <div className="prose-wh" dangerouslySetInnerHTML={{ __html: renderTiptapHtml(watch("content")) || "<p>Prázdný zápis.</p>" }} />
-          ) : (
-            <p className="text-muted">{mainFile ? `Soubor: ${mainFile.file_name}` : "Zatím nebyl nahrán žádný soubor."}</p>
+        <DialogContent
+          title={watch("title") || "Bez názvu"}
+          description="Náhled – takto materiál uvidí studenti."
+          wide
+        >
+          {watch("description") && (
+            <p className="mb-4 text-muted">{watch("description")}</p>
           )}
-          {attachments.length > 0 && <p className="mt-4 text-sm text-muted">Přílohy: {attachments.map((a) => a.file_name).join(", ")}</p>}
+          {kind === "note" ? (
+            <div
+              className="prose-wh"
+              dangerouslySetInnerHTML={{
+                __html:
+                  renderTiptapHtml(watch("content")) || "<p>Prázdný zápis.</p>",
+              }}
+            />
+          ) : (
+            <p className="text-muted">
+              {mainFile
+                ? `Soubor: ${mainFile.file_name}`
+                : "Zatím nebyl nahrán žádný soubor."}
+            </p>
+          )}
+          {attachments.length > 0 && (
+            <p className="mt-4 text-sm text-muted">
+              Přílohy: {attachments.map((a) => a.file_name).join(", ")}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
     </form>

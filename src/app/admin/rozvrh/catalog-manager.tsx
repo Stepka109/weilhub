@@ -2,13 +2,26 @@
 
 import * as React from "react";
 import { useForm } from "react-hook-form";
-import { BookOpen, Check, Pencil, Plus, Trash2, UserRound, X } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Pencil,
+  Plus,
+  Trash2,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form-controls";
 import { EmptyState } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { addTimetableTeacher, deleteTimetableSubject, deleteTimetableTeacher, saveTimetableSubject } from "@/lib/actions/admin/timetable";
+import {
+  addTimetableTeacher,
+  deleteTimetableSubject,
+  deleteTimetableTeacher,
+  saveTimetableSubject,
+} from "@/lib/actions/admin/timetable";
 import { useAction } from "@/lib/use-action";
 import type { TimetableSubject, TimetableTeacher } from "@/lib/data/timetable";
 
@@ -20,7 +33,13 @@ interface SubjectValues {
   teacher_s2: string;
 }
 
-function SubjectRow({ subject, teachers }: { subject: TimetableSubject; teachers: string[] }) {
+function SubjectRow({
+  subject,
+  teachers,
+}: {
+  subject: TimetableSubject;
+  teachers: string[];
+}) {
   const { pending, run } = useAction();
   const [confirmDialog, ask] = useConfirm();
   const [editing, setEditing] = React.useState(false);
@@ -44,23 +63,61 @@ function SubjectRow({ subject, teachers }: { subject: TimetableSubject; teachers
             if (res.ok) setEditing(false);
           })}
         >
-          <Input aria-label="Zkratka" className="h-10 uppercase" maxLength={10} {...register("code")} />
+          <Input
+            aria-label="Zkratka"
+            className="h-10 uppercase"
+            maxLength={10}
+            {...register("code")}
+          />
           <Input aria-label="Název" className="h-10" {...register("name")} />
-          <Input aria-label="Výchozí učitel" className="h-10" list="cat-teachers" {...register("default_teacher")} />
+          <Input
+            aria-label="Výchozí učitel"
+            className="h-10"
+            list="cat-teachers"
+            {...register("default_teacher")}
+          />
           <div className="flex gap-1">
-            <Button type="submit" size="icon" loading={pending} aria-label="Uložit">
+            <Button
+              type="submit"
+              size="icon"
+              loading={pending}
+              aria-label="Uložit"
+            >
               {!pending && <Check />}
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setEditing(false)} aria-label="Zrušit">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setEditing(false)}
+              aria-label="Zrušit"
+            >
               <X />
             </Button>
           </div>
           <div className="grid gap-2 sm:col-span-4 sm:grid-cols-2">
-            <Field label="Učitel skupiny S1" htmlFor={`t1-${subject.id}`} hint="Prázdné = stejný jako výchozí.">
-              <Input id={`t1-${subject.id}`} className="h-10" list="cat-teachers" {...register("teacher_s1")} />
+            <Field
+              label="Učitel skupiny S1"
+              htmlFor={`t1-${subject.id}`}
+              hint="Prázdné = stejný jako výchozí."
+            >
+              <Input
+                id={`t1-${subject.id}`}
+                className="h-10"
+                list="cat-teachers"
+                {...register("teacher_s1")}
+              />
             </Field>
-            <Field label="Učitel skupiny S2" htmlFor={`t2-${subject.id}`} hint="Změna se propíše i do hodin skupiny v rozvrhu.">
-              <Input id={`t2-${subject.id}`} className="h-10" list="cat-teachers" {...register("teacher_s2")} />
+            <Field
+              label="Učitel skupiny S2"
+              htmlFor={`t2-${subject.id}`}
+              hint="Změna se propíše i do hodin skupiny v rozvrhu."
+            >
+              <Input
+                id={`t2-${subject.id}`}
+                className="h-10"
+                list="cat-teachers"
+                {...register("teacher_s2")}
+              />
             </Field>
           </div>
         </form>
@@ -75,24 +132,39 @@ function SubjectRow({ subject, teachers }: { subject: TimetableSubject; teachers
 
   return (
     <li className="flex items-center gap-3 px-4 py-3 hover:bg-bg/60">
-      <span className="grid h-9 min-w-14 place-items-center rounded-xl bg-light-blue px-2 font-display text-sm font-bold text-primary">{subject.code}</span>
+      <span className="grid h-9 min-w-14 place-items-center rounded-xl bg-light-blue px-2 font-display text-sm font-bold text-primary">
+        {subject.code}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-ink">{subject.name}</span>
-        <span className="block truncate text-sm text-muted">{subject.default_teacher ?? "bez výchozího učitele"}</span>
+        <span className="block truncate font-medium text-ink">
+          {subject.name}
+        </span>
+        <span className="block truncate text-sm text-muted">
+          {subject.default_teacher ?? "bez výchozího učitele"}
+        </span>
         {(subject.teacher_s1 || subject.teacher_s2) && (
           <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
             <span>
-              <span className="tt-group mr-1 align-middle" data-g="S1">S1</span>
+              <span className="tt-group mr-1 align-middle" data-g="S1">
+                S1
+              </span>
               {subject.teacher_s1 ?? subject.default_teacher ?? "—"}
             </span>
             <span>
-              <span className="tt-group mr-1 align-middle" data-g="S2">S2</span>
+              <span className="tt-group mr-1 align-middle" data-g="S2">
+                S2
+              </span>
               {subject.teacher_s2 ?? subject.default_teacher ?? "—"}
             </span>
           </span>
         )}
       </span>
-      <Button variant="ghost" size="icon-sm" aria-label={`Upravit ${subject.name}`} onClick={() => setEditing(true)}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Upravit ${subject.name}`}
+        onClick={() => setEditing(true)}
+      >
         <Pencil />
       </Button>
       <Button
@@ -115,17 +187,35 @@ function SubjectRow({ subject, teachers }: { subject: TimetableSubject; teachers
   );
 }
 
-export function CatalogManager({ subjects, teachers }: { subjects: TimetableSubject[]; teachers: TimetableTeacher[] }) {
+export function CatalogManager({
+  subjects,
+  teachers,
+}: {
+  subjects: TimetableSubject[];
+  teachers: TimetableTeacher[];
+}) {
   const { pending, run } = useAction();
   const [confirmDialog, ask] = useConfirm();
   const [teacherName, setTeacherName] = React.useState("");
-  const subjectForm = useForm<SubjectValues>({ defaultValues: { code: "", name: "", default_teacher: "", teacher_s1: "", teacher_s2: "" } });
+  const subjectForm = useForm<SubjectValues>({
+    defaultValues: {
+      code: "",
+      name: "",
+      default_teacher: "",
+      teacher_s1: "",
+      teacher_s2: "",
+    },
+  });
   const names = teachers.map((t) => t.name);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
       <Card>
-        <CardHeader title="Předměty" description="Nabídka předmětů při úpravě rozvrhu. U dělených předmětů lze v úpravě (tužka) nastavit jiného učitele pro S1 a S2." icon={<BookOpen className="size-5 text-muted" aria-hidden />} />
+        <CardHeader
+          title="Předměty"
+          description="Nabídka předmětů při úpravě rozvrhu. U dělených předmětů lze v úpravě (tužka) nastavit jiného učitele pro S1 a S2."
+          icon={<BookOpen className="size-5 text-muted" aria-hidden />}
+        />
         <form
           className="grid gap-3 border-b border-line/80 px-5 py-4 sm:grid-cols-[90px_1fr_1fr_auto] sm:items-end sm:px-6"
           noValidate
@@ -135,13 +225,29 @@ export function CatalogManager({ subjects, teachers }: { subjects: TimetableSubj
           })}
         >
           <Field label="Zkratka" htmlFor="ns-code">
-            <Input id="ns-code" className="h-10 uppercase" maxLength={10} placeholder="HDW" {...subjectForm.register("code")} />
+            <Input
+              id="ns-code"
+              className="h-10 uppercase"
+              maxLength={10}
+              placeholder="HDW"
+              {...subjectForm.register("code")}
+            />
           </Field>
           <Field label="Název" htmlFor="ns-name">
-            <Input id="ns-name" className="h-10" placeholder="Hardware" {...subjectForm.register("name")} />
+            <Input
+              id="ns-name"
+              className="h-10"
+              placeholder="Hardware"
+              {...subjectForm.register("name")}
+            />
           </Field>
           <Field label="Výchozí učitel" htmlFor="ns-teacher">
-            <Input id="ns-teacher" className="h-10" list="cat-teachers-new" {...subjectForm.register("default_teacher")} />
+            <Input
+              id="ns-teacher"
+              className="h-10"
+              list="cat-teachers-new"
+              {...subjectForm.register("default_teacher")}
+            />
           </Field>
           <Button type="submit" loading={pending} className="h-10">
             {!pending && <Plus />} Přidat
@@ -164,7 +270,11 @@ export function CatalogManager({ subjects, teachers }: { subjects: TimetableSubj
       </Card>
 
       <Card>
-        <CardHeader title="Učitelé" description="Seznam pro rychlý výběr v rozvrhu." icon={<UserRound className="size-5 text-muted" aria-hidden />} />
+        <CardHeader
+          title="Učitelé"
+          description="Seznam pro rychlý výběr v rozvrhu."
+          icon={<UserRound className="size-5 text-muted" aria-hidden />}
+        />
         <form
           className="flex gap-2 border-b border-line/80 px-5 py-4 sm:px-6"
           onSubmit={async (e) => {
@@ -173,7 +283,13 @@ export function CatalogManager({ subjects, teachers }: { subjects: TimetableSubj
             if (res.ok) setTeacherName("");
           }}
         >
-          <Input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Jméno učitele" className="h-10" aria-label="Jméno učitele" />
+          <Input
+            value={teacherName}
+            onChange={(e) => setTeacherName(e.target.value)}
+            placeholder="Jméno učitele"
+            className="h-10"
+            aria-label="Jméno učitele"
+          />
           <Button type="submit" loading={pending} className="h-10">
             {!pending && <Plus />} Přidat
           </Button>
@@ -183,7 +299,10 @@ export function CatalogManager({ subjects, teachers }: { subjects: TimetableSubj
         ) : (
           <ul className="divide-y divide-line/80 pb-2">
             {teachers.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 px-5 py-2.5 sm:px-6">
+              <li
+                key={t.id}
+                className="flex items-center gap-3 px-5 py-2.5 sm:px-6"
+              >
                 <span className="flex-1 text-ink">{t.name}</span>
                 <Button
                   variant="ghost"

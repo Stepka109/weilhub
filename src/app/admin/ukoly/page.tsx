@@ -12,8 +12,7 @@ export default async function AdminAssignmentsPage() {
   return (
     <>
       <PageHeader
-        title="Správa úkolů"
-        description="Termíny se automaticky propíšou na dashboard, do přehledu úkolů i do kalendáře."
+        title="Úkoly"
         actions={
           <Button asChild>
             <Link href="/admin/ukoly/novy">

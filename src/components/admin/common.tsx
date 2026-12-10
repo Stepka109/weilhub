@@ -24,7 +24,7 @@ export function StatusBadge({ status }: { status: PublicationStatus }) {
 /** Přehledná tabulka na desktopu, na mobilu se řádky skládají do karet. */
 export function AdminTable({ head, children, className }: { head: string[]; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("overflow-hidden rounded-card border border-line/80 bg-card shadow-card", className)}>
+    <div className={cn("overflow-hidden rounded-card border border-line bg-card", className)}>
       <table className="w-full text-left text-sm">
         <thead className="hidden border-b border-line bg-bg/70 md:table-header-group">
           <tr>
@@ -66,12 +66,14 @@ export function StatCard({
   tone: string;
 }) {
   return (
-    <div className="rounded-card border border-line/80 bg-card p-5 shadow-card">
-      <div className={cn("grid size-11 place-items-center rounded-[14px]", tone)}>
-        <Icon className="size-5" />
+    <div className="flex items-start justify-between gap-3 rounded-card border border-line bg-card p-4 sm:p-5">
+      <div className="min-w-0">
+        <p className="font-display text-[2rem] leading-none font-bold text-ink tabular-nums">{value}</p>
+        <p className="mt-1.5 text-sm leading-tight text-muted">{label}</p>
       </div>
-      <p className="mt-4 font-display text-3xl font-bold text-ink">{value}</p>
-      <p className="mt-0.5 text-sm text-muted">{label}</p>
+      <div className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone)}>
+        <Icon className="size-[18px]" />
+      </div>
     </div>
   );
 }

@@ -18,17 +18,26 @@ interface Values {
   timetable_reference_week: string;
 }
 
-export function PeriodForm({ settings, canEdit, currentWeek }: { settings: TimetableSettings; canEdit: boolean; currentWeek: string }) {
+export function PeriodForm({
+  settings,
+  canEdit,
+  currentWeek,
+}: {
+  settings: TimetableSettings;
+  canEdit: boolean;
+  currentWeek: string;
+}) {
   const { pending, run } = useAction();
-  const { register, handleSubmit, formState, setError, reset } = useForm<Values>({
-    defaultValues: {
-      timetable_visible_from: settings.visibleFrom,
-      timetable_visible_to: settings.visibleTo,
-      timetable_cycle: settings.cycle.join(", "),
-      timetable_reference_monday: settings.referenceMonday,
-      timetable_reference_week: settings.referenceWeek,
-    },
-  });
+  const { register, handleSubmit, formState, setError, reset } =
+    useForm<Values>({
+      defaultValues: {
+        timetable_visible_from: settings.visibleFrom,
+        timetable_visible_to: settings.visibleTo,
+        timetable_cycle: settings.cycle.join(", "),
+        timetable_reference_monday: settings.referenceMonday,
+        timetable_reference_week: settings.referenceWeek,
+      },
+    });
   const e = formState.errors;
 
   return (
@@ -36,8 +45,12 @@ export function PeriodForm({ settings, canEdit, currentWeek }: { settings: Timet
       noValidate
       className="grid gap-6 xl:grid-cols-2"
       onSubmit={handleSubmit(async (v) => {
-        const res = await run(() => saveTimetablePeriod(v), { onSuccess: () => reset(v) });
-        if (!res.ok) for (const [k, m] of Object.entries(res.fieldErrors ?? {})) if (m?.[0]) setError(k as keyof Values, { message: m[0] });
+        const res = await run(() => saveTimetablePeriod(v), {
+          onSuccess: () => reset(v),
+        });
+        if (!res.ok)
+          for (const [k, m] of Object.entries(res.fieldErrors ?? {}))
+            if (m?.[0]) setError(k as keyof Values, { message: m[0] });
       })}
     >
       <Card>
@@ -47,11 +60,29 @@ export function PeriodForm({ settings, canEdit, currentWeek }: { settings: Timet
           icon={<CalendarRange className="size-5 text-muted" aria-hidden />}
         />
         <CardBody className="grid gap-4 sm:grid-cols-2">
-          <Field label="Rozvrh zobrazovat od" htmlFor="p-from" error={e.timetable_visible_from?.message}>
-            <Input id="p-from" type="date" disabled={!canEdit} {...register("timetable_visible_from")} />
+          <Field
+            label="Rozvrh zobrazovat od"
+            htmlFor="p-from"
+            error={e.timetable_visible_from?.message}
+          >
+            <Input
+              id="p-from"
+              type="date"
+              disabled={!canEdit}
+              {...register("timetable_visible_from")}
+            />
           </Field>
-          <Field label="Rozvrh zobrazovat do" htmlFor="p-to" error={e.timetable_visible_to?.message}>
-            <Input id="p-to" type="date" disabled={!canEdit} {...register("timetable_visible_to")} />
+          <Field
+            label="Rozvrh zobrazovat do"
+            htmlFor="p-to"
+            error={e.timetable_visible_to?.message}
+          >
+            <Input
+              id="p-to"
+              type="date"
+              disabled={!canEdit}
+              {...register("timetable_visible_to")}
+            />
           </Field>
         </CardBody>
       </Card>
@@ -63,8 +94,17 @@ export function PeriodForm({ settings, canEdit, currentWeek }: { settings: Timet
           icon={<Repeat className="size-5 text-muted" aria-hidden />}
         />
         <CardBody className="space-y-4">
-          <Field label="Pořadí týdnů" htmlFor="p-cycle" hint="Písmena oddělená čárkou, např. A, E, B, F" error={e.timetable_cycle?.message}>
-            <Input id="p-cycle" disabled={!canEdit} {...register("timetable_cycle")} />
+          <Field
+            label="Pořadí týdnů"
+            htmlFor="p-cycle"
+            hint="Písmena oddělená čárkou, např. A, E, B, F"
+            error={e.timetable_cycle?.message}
+          >
+            <Input
+              id="p-cycle"
+              disabled={!canEdit}
+              {...register("timetable_cycle")}
+            />
           </Field>
           <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
             <Field
@@ -73,18 +113,41 @@ export function PeriodForm({ settings, canEdit, currentWeek }: { settings: Timet
               hint={`Nyní: ${formatDate(settings.referenceMonday)}`}
               error={e.timetable_reference_monday?.message}
             >
-              <Input id="p-ref" type="date" disabled={!canEdit} {...register("timetable_reference_monday")} />
+              <Input
+                id="p-ref"
+                type="date"
+                disabled={!canEdit}
+                {...register("timetable_reference_monday")}
+              />
             </Field>
-            <Field label="je týden" htmlFor="p-refw" error={e.timetable_reference_week?.message}>
-              <Input id="p-refw" maxLength={1} className="uppercase" disabled={!canEdit} {...register("timetable_reference_week")} />
+            <Field
+              label="je týden"
+              htmlFor="p-refw"
+              error={e.timetable_reference_week?.message}
+            >
+              <Input
+                id="p-refw"
+                maxLength={1}
+                className="uppercase"
+                disabled={!canEdit}
+                {...register("timetable_reference_week")}
+              />
             </Field>
           </div>
         </CardBody>
       </Card>
 
       <div className="flex items-center justify-end gap-3 xl:col-span-2">
-        {!canEdit && <p className="text-sm text-muted">Období a střídání týdnů může měnit jen administrátor.</p>}
-        <Button type="submit" loading={pending} disabled={!canEdit || !formState.isDirty}>
+        {!canEdit && (
+          <p className="text-sm text-muted">
+            Období a střídání týdnů může měnit jen administrátor.
+          </p>
+        )}
+        <Button
+          type="submit"
+          loading={pending}
+          disabled={!canEdit || !formState.isDirty}
+        >
           Uložit období
         </Button>
       </div>

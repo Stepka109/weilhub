@@ -6,7 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { setBakalariAutopublish, syncBakalariNow } from "@/lib/actions/admin/bakalari";
+import {
+  setBakalariAutopublish,
+  syncBakalariNow,
+} from "@/lib/actions/admin/bakalari";
 import { useAction } from "@/lib/use-action";
 
 export interface BakalariStatus {
@@ -36,7 +39,10 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
         {ready && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {(["S1", "S2"] as const).map((g) => (
-              <Badge key={g} tone={status.accounts.includes(g) ? "mint" : "slate"}>
+              <Badge
+                key={g}
+                tone={status.accounts.includes(g) ? "mint" : "slate"}
+              >
                 Účet {g}: {status.accounts.includes(g) ? "nastaven" : "chybí"}
               </Badge>
             ))}
@@ -48,9 +54,13 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
             <>
               <p className="font-medium text-ink">
                 Poslední synchronizace: {status.finishedLabel}{" "}
-                <Badge tone={status.ok ? "mint" : "red"}>{status.ok ? "v pořádku" : "chyba"}</Badge>
+                <Badge tone={status.ok ? "mint" : "red"}>
+                  {status.ok ? "v pořádku" : "chyba"}
+                </Badge>
               </p>
-              {status.message && <p className="mt-1 text-muted">{status.message}</p>}
+              {status.message && (
+                <p className="mt-1 text-muted">{status.message}</p>
+              )}
             </>
           ) : (
             <p className="text-muted">Synchronizace ještě neproběhla.</p>
@@ -59,21 +69,33 @@ export function BakalariCard({ status }: { status: BakalariStatus }) {
 
         <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-bg px-4 py-3">
           <span>
-            <span className="block font-medium text-ink">Úkoly z Bakalářů zveřejňovat hned</span>
-            <span className="block text-sm text-muted">Vypnuto = nový úkol se uloží jako koncept a zveřejníš ho v sekci Úkoly.</span>
+            <span className="block font-medium text-ink">
+              Úkoly z Bakalářů zveřejňovat hned
+            </span>
+            <span className="block text-sm text-muted">
+              Vypnuto = nový úkol se uloží jako koncept a zveřejníš ho v sekci
+              Úkoly.
+            </span>
           </span>
           <Switch
             checked={autopublish}
             disabled={toggle.pending}
             onCheckedChange={(v) => {
               setAutopublish(v);
-              void toggle.run(() => setBakalariAutopublish(v)).then((r) => !r.ok && setAutopublish(!v));
+              void toggle
+                .run(() => setBakalariAutopublish(v))
+                .then((r) => !r.ok && setAutopublish(!v));
             }}
           />
         </label>
 
         {ready && (
-          <Button variant="secondary" size="sm" disabled={sync.pending} onClick={() => void sync.run(() => syncBakalariNow())}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={sync.pending}
+            onClick={() => void sync.run(() => syncBakalariNow())}
+          >
             <RefreshCw className={sync.pending ? "animate-spin" : undefined} />
             {sync.pending ? "Načítám z Bakalářů…" : "Synchronizovat teď"}
           </Button>

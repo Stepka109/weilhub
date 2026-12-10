@@ -1,9 +1,17 @@
 import { PageHeader, PillTabs } from "@/components/ui/misc";
-import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-nav";
+import {
+  GroupSwitch,
+  WeekNav,
+  groupQuery,
+} from "@/components/timetable/week-nav";
 import { TimetableLegend } from "@/components/timetable/timetable-grid";
 import { requireStaff } from "@/lib/auth";
-import { getSettings } from "@/lib/data/portal";
-import { getLessonNotes, getTimetableCatalog, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
+import {
+  getLessonNotes,
+  getTimetableCatalog,
+  getTimetableMarks,
+  getTimetableWeek,
+} from "@/lib/data/timetable";
 import { getAdminMaterials } from "@/lib/data/admin";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { cycleWeekFor, parseGroupView } from "@/lib/timetable";
@@ -19,7 +27,9 @@ const SECTIONS = [
   { key: "obdobi", label: "Období zobrazení" },
 ] as const;
 
-export default async function AdminTimetablePage({ searchParams }: PageProps<"/admin/rozvrh">) {
+export default async function AdminTimetablePage({
+  searchParams,
+}: PageProps<"/admin/rozvrh">) {
   const [sp, user] = await Promise.all([searchParams, requireStaff()]);
   const section = SECTIONS.find((s) => s.key === sp.sekce)?.key ?? "rozvrh";
   const allLessons = sp.vse === "1";
@@ -27,33 +37,46 @@ export default async function AdminTimetablePage({ searchParams }: PageProps<"/a
   const groupParam = `&skupina=${groupQuery(view)}`;
   const today = todayIso();
   const thisWeek = schoolWeek(today);
-  const defaultMonday = today > thisWeek[4] ? shiftDate(thisWeek[0], 7) : thisWeek[0];
-  const monday = typeof sp.tyden === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tyden) ? schoolWeek(sp.tyden)[0] : defaultMonday;
+  const defaultMonday =
+    today > thisWeek[4] ? shiftDate(thisWeek[0], 7) : thisWeek[0];
+  const monday =
+    typeof sp.tyden === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.tyden)
+      ? schoolWeek(sp.tyden)[0]
+      : defaultMonday;
 
-  const [{ week, settings }, catalog, appSettings, notes, materials, marks] = await Promise.all([
-    getTimetableWeek(monday, { allLessons, group: view }),
-    getTimetableCatalog(),
-    getSettings(),
-    getLessonNotes(monday),
-    getAdminMaterials(400),
-    getTimetableMarks(monday),
-  ]);
+  const [{ week, settings }, catalog, notes, materials, marks] =
+    await Promise.all([
+      getTimetableWeek(monday, { allLessons, group: view }),
+      getTimetableCatalog(),
+      getLessonNotes(monday),
+      getAdminMaterials(400),
+      getTimetableMarks(monday),
+    ]);
 
   return (
     <>
       <PageHeader
-        title="Správa rozvrhu"
-        description={`Rozvrh třídy ${appSettings?.class_label ?? ""} se střídá po týdnech ${settings.cycle.join(" → ")}. Výchozí rozvrh a změny pro konkrétní týden jsou oddělené.`}
+        title="Rozvrh"
+        description={`Týdny ${settings.cycle.join(" → ")}`}
       />
       <PillTabs
         label="Sekce rozvrhu"
         className="mb-6"
-        items={SECTIONS.map((s) => ({ href: `/admin/rozvrh${s.key === "rozvrh" ? "" : `?sekce=${s.key}`}`, label: s.label, active: section === s.key }))}
+        items={SECTIONS.map((s) => ({
+          href: `/admin/rozvrh${s.key === "rozvrh" ? "" : `?sekce=${s.key}`}`,
+          label: s.label,
+          active: section === s.key,
+        }))}
       />
 
       {section === "rozvrh" && (
         <>
-          <GroupSwitch view={view} hrefFor={(q) => `/admin/rozvrh?tyden=${week.monday}&skupina=${q}${allLessons ? "&vse=1" : ""}`} />
+          <GroupSwitch
+            view={view}
+            hrefFor={(q) =>
+              `/admin/rozvrh?tyden=${week.monday}&skupina=${q}${allLessons ? "&vse=1" : ""}`
+            }
+          />
           <WeekNav
             basePath="/admin/rozvrh"
             monday={week.monday}
@@ -72,7 +95,13 @@ export default async function AdminTimetablePage({ searchParams }: PageProps<"/a
             notes={notes}
             materials={materials
               .filter((m) => m.status !== "archived")
-              .map((m) => ({ id: m.id, title: m.title, subject: m.subject?.name ?? "", abbr: m.subject?.abbreviation ?? "", draft: m.status === "draft" }))}
+              .map((m) => ({
+                id: m.id,
+                title: m.title,
+                subject: m.subject?.name ?? "",
+                abbr: m.subject?.abbreviation ?? "",
+                draft: m.status === "draft",
+              }))}
           />
           <div className="mt-5">
             <TimetableLegend />
@@ -80,7 +109,12 @@ export default async function AdminTimetablePage({ searchParams }: PageProps<"/a
         </>
       )}
 
-      {section === "predmety" && <CatalogManager subjects={catalog.subjects} teachers={catalog.teachers} />}
+      {section === "predmety" && (
+        <CatalogManager
+          subjects={catalog.subjects}
+          teachers={catalog.teachers}
+        />
+      )}
 
       {section === "obdobi" && (
         <PeriodForm

@@ -7,11 +7,19 @@ export const metadata = { title: "Uživatelé" };
 
 export default async function AdminUsersPage() {
   const me = await requireAdmin();
-  const [{ users, emailsAvailable }, invitations] = await Promise.all([getAdminUsers(), getInvitations()]);
+  const [{ users, emailsAvailable }, invitations] = await Promise.all([
+    getAdminUsers(),
+    getInvitations(),
+  ]);
   return (
     <>
-      <PageHeader title="Uživatelé a role" description="Schvalování účtů, role a pozvánky do portálu." />
-      <UsersManager users={users} invitations={invitations} meId={me.id} emailsAvailable={emailsAvailable} />
+      <PageHeader title="Uživatelé" />
+      <UsersManager
+        users={users}
+        invitations={invitations}
+        meId={me.id}
+        emailsAvailable={emailsAvailable}
+      />
     </>
   );
 }

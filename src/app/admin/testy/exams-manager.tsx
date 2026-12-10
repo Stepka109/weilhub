@@ -11,7 +11,10 @@ import { EmptyState } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { AdminTable, StatusBadge, Td, Tr } from "@/components/admin/common";
 import { RowMenu, StatusSelect } from "@/components/admin/row-menu";
-import { MaterialPicker, type MaterialOption } from "@/components/admin/material-picker";
+import {
+  MaterialPicker,
+  type MaterialOption,
+} from "@/components/admin/material-picker";
 import { StudyGroupField } from "@/components/admin/study-group-field";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { deleteRow, saveExam, setStatus } from "@/lib/actions/admin/content";
@@ -20,7 +23,10 @@ import type { LessonPrefill } from "@/lib/lesson-prefill";
 import { formatDate, formatTime, todayIso } from "@/lib/dates";
 import type { Exam, PublicationStatus, SubjectRef } from "@/lib/types";
 
-type Row = Exam & { subject: SubjectRef | null; materials: { material_id: string }[] };
+type Row = Exam & {
+  subject: SubjectRef | null;
+  materials: { material_id: string }[];
+};
 
 interface Values {
   title: string;
@@ -50,37 +56,62 @@ function ExamDialog({
   materials: MaterialOption[];
 }) {
   const { pending, run } = useAction();
-  const { register, handleSubmit, control, formState, setError, watch } = useForm<Values>({
-    values: {
-      title: exam?.title ?? "",
-      subject_id: exam?.subject_id ?? prefill?.subject_id ?? "",
-      exam_date: exam?.exam_date ?? prefill?.date ?? "",
-      exam_time: exam?.exam_time?.slice(0, 5) ?? prefill?.time ?? "",
-      scope: exam?.scope ?? "",
-      notes: exam?.notes ?? "",
-      study_group: exam?.study_group ?? prefill?.study_group ?? "",
-      status: exam?.status ?? "published",
-      material_ids: exam?.materials.map((m) => m.material_id) ?? [],
-    },
-  });
+  const { register, handleSubmit, control, formState, setError, watch } =
+    useForm<Values>({
+      values: {
+        title: exam?.title ?? "",
+        subject_id: exam?.subject_id ?? prefill?.subject_id ?? "",
+        exam_date: exam?.exam_date ?? prefill?.date ?? "",
+        exam_time: exam?.exam_time?.slice(0, 5) ?? prefill?.time ?? "",
+        scope: exam?.scope ?? "",
+        notes: exam?.notes ?? "",
+        study_group: exam?.study_group ?? prefill?.study_group ?? "",
+        status: exam?.status ?? "published",
+        material_ids: exam?.materials.map((m) => m.material_id) ?? [],
+      },
+    });
   const e = formState.errors;
 
   const onSubmit = handleSubmit(async (v) => {
-    const study_group = subjects.find((s) => s.id === v.subject_id)?.has_groups ? v.study_group : null;
-    const res = await run(() => saveExam(exam?.id ?? null, { ...v, study_group }), { onSuccess: () => onOpenChange(false) });
-    if (!res.ok) for (const [k, m] of Object.entries(res.fieldErrors ?? {})) if (m?.[0]) setError(k as keyof Values, { message: m[0] });
+    const study_group = subjects.find((s) => s.id === v.subject_id)?.has_groups
+      ? v.study_group
+      : null;
+    const res = await run(
+      () => saveExam(exam?.id ?? null, { ...v, study_group }),
+      { onSuccess: () => onOpenChange(false) },
+    );
+    if (!res.ok)
+      for (const [k, m] of Object.entries(res.fieldErrors ?? {}))
+        if (m?.[0]) setError(k as keyof Values, { message: m[0] });
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={exam ? "Upravit test" : "Nový test"} wide>
         <form onSubmit={onSubmit} className="space-y-5" noValidate>
-          <Field label="Název testu" htmlFor="e-title" required error={e.title?.message}>
-            <Input id="e-title" placeholder="např. Test – číselné soustavy" {...register("title", { required: "Zadejte název." })} />
+          <Field
+            label="Název testu"
+            htmlFor="e-title"
+            required
+            error={e.title?.message}
+          >
+            <Input
+              id="e-title"
+              placeholder="např. Test – číselné soustavy"
+              {...register("title", { required: "Zadejte název." })}
+            />
           </Field>
           <div className="grid gap-5 sm:grid-cols-[1fr_170px_120px]">
-            <Field label="Předmět" htmlFor="e-subject" required error={e.subject_id?.message}>
-              <Select id="e-subject" {...register("subject_id", { required: "Vyberte předmět." })}>
+            <Field
+              label="Předmět"
+              htmlFor="e-subject"
+              required
+              error={e.subject_id?.message}
+            >
+              <Select
+                id="e-subject"
+                {...register("subject_id", { required: "Vyberte předmět." })}
+              >
                 <option value="">Vyberte…</option>
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -89,31 +120,66 @@ function ExamDialog({
                 ))}
               </Select>
             </Field>
-            <Field label="Datum" htmlFor="e-date" required error={e.exam_date?.message}>
-              <Input id="e-date" type="date" {...register("exam_date", { required: "Zadejte datum." })} />
+            <Field
+              label="Datum"
+              htmlFor="e-date"
+              required
+              error={e.exam_date?.message}
+            >
+              <Input
+                id="e-date"
+                type="date"
+                {...register("exam_date", { required: "Zadejte datum." })}
+              />
             </Field>
-            <Field label="Čas" htmlFor="e-time" hint="Nepovinné" error={e.exam_time?.message}>
+            <Field
+              label="Čas"
+              htmlFor="e-time"
+              hint="Nepovinné"
+              error={e.exam_time?.message}
+            >
               <Input id="e-time" type="time" {...register("exam_time")} />
             </Field>
           </div>
           {subjects.find((s) => s.id === watch("subject_id"))?.has_groups && (
-            <StudyGroupField id="e-group" what="Test" {...register("study_group")} />
+            <StudyGroupField
+              id="e-group"
+              what="Test"
+              {...register("study_group")}
+            />
           )}
           <Field label="Rozsah učiva" htmlFor="e-scope">
             <Textarea id="e-scope" rows={3} {...register("scope")} />
           </Field>
-          <Field label="Poznámky" htmlFor="e-notes" hint="Např. povolené pomůcky.">
+          <Field
+            label="Poznámky"
+            htmlFor="e-notes"
+            hint="Např. povolené pomůcky."
+          >
             <Textarea id="e-notes" rows={2} {...register("notes")} />
           </Field>
           <Field label="Doporučené materiály pro přípravu">
             <Controller
               control={control}
               name="material_ids"
-              render={({ field }) => <MaterialPicker options={materials} value={field.value} onChange={field.onChange} subjectId={watch("subject_id")} />}
+              render={({ field }) => (
+                <MaterialPicker
+                  options={materials}
+                  value={field.value}
+                  onChange={field.onChange}
+                  subjectId={watch("subject_id")}
+                />
+              )}
             />
           </Field>
           <Field label="Stav zveřejnění">
-            <Controller control={control} name="status" render={({ field }) => <StatusSelect value={field.value} onChange={field.onChange} />} />
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <StatusSelect value={field.value} onChange={field.onChange} />
+              )}
+            />
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -145,24 +211,29 @@ export function ExamsManager({
 }) {
   const { run } = useAction();
   const [confirmDialog, ask] = useConfirm();
-  const [dialog, setDialog] = React.useState<{ open: boolean; exam: Row | null }>({ open: openNew, exam: null });
+  const [dialog, setDialog] = React.useState<{
+    open: boolean;
+    exam: Row | null;
+  }>({ open: openNew, exam: null });
   const [showPast, setShowPast] = React.useState(false);
   const [fromLesson, setFromLesson] = React.useState(openNew ? prefill : null);
   const today = todayIso();
-  const rows = exams.filter((x) => (showPast ? x.exam_date < today : x.exam_date >= today));
+  const rows = exams.filter((x) =>
+    showPast ? x.exam_date < today : x.exam_date >= today,
+  );
   if (!showPast) rows.sort((a, b) => a.exam_date.localeCompare(b.exam_date));
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex gap-1 rounded-full border border-line bg-card p-1 shadow-card">
+        <div className="inline-flex gap-1 rounded-full border border-line bg-card p-1">
           {[false, true].map((past) => (
             <button
               key={String(past)}
               type="button"
               aria-pressed={showPast === past}
               onClick={() => setShowPast(past)}
-              className={`h-9 rounded-full px-4 text-sm font-medium ${showPast === past ? "bg-primary text-on-primary" : "text-muted hover:bg-slate-soft"}`}
+              className={`h-9 rounded-full px-4 text-sm font-medium ${showPast === past ? "bg-ink text-card" : "text-muted hover:bg-slate-soft"}`}
             >
               {past ? "Proběhlé" : "Nadcházející"}
             </button>
@@ -174,7 +245,12 @@ export function ExamsManager({
       </div>
       {rows.length === 0 ? (
         <Card>
-          <EmptyState icon={FileCheck} title={showPast ? "Žádné proběhlé testy" : "Žádné nadcházející testy"} />
+          <EmptyState
+            icon={FileCheck}
+            title={
+              showPast ? "Žádné proběhlé testy" : "Žádné nadcházející testy"
+            }
+          />
         </Card>
       ) : (
         <AdminTable head={["Datum", "Název", "Předmět", "Stav", "Akce"]}>
@@ -182,10 +258,19 @@ export function ExamsManager({
             <Tr key={x.id}>
               <Td className="font-medium whitespace-nowrap text-ink">
                 {formatDate(x.exam_date, "EEEEEE d. M. yyyy")}
-                {x.exam_time && <span className="text-muted"> · {formatTime(x.exam_time)}</span>}
+                {x.exam_time && (
+                  <span className="text-muted">
+                    {" "}
+                    · {formatTime(x.exam_time)}
+                  </span>
+                )}
               </Td>
               <Td>
-                <button type="button" onClick={() => setDialog({ open: true, exam: x })} className="text-left font-medium text-ink hover:text-primary">
+                <button
+                  type="button"
+                  onClick={() => setDialog({ open: true, exam: x })}
+                  className="text-left font-medium text-ink hover:text-primary"
+                >
                   {x.title}
                 </button>
               </Td>

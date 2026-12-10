@@ -45,20 +45,27 @@ export const PORTAL_NAV: NavItem[] = [
 
 export const MOBILE_PRIMARY = ["/", "/testy", "/ukoly", "/rozvrh"];
 
-export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, anim: "pop" },
-  { href: "/admin/predmety", label: "Předměty", icon: BookOpen, anim: "pop", prefix: true },
-  { href: "/admin/materialy", label: "Materiály", icon: FolderOpen, anim: "bounce", prefix: true },
-  { href: "/admin/poznamky", label: "Poznámky žáků", icon: NotebookPen, anim: "wiggle", prefix: true },
-  { href: "/admin/ukoly", label: "Úkoly", icon: ClipboardCheck, anim: "pop", prefix: true },
-  { href: "/admin/testy", label: "Testy", icon: FileCheck, anim: "wiggle", prefix: true },
-  { href: "/admin/rozvrh", label: "Rozvrh", icon: CalendarDays, anim: "bounce", prefix: true },
-  { href: "/admin/akce", label: "Akce a volné dny", icon: CalendarRange, anim: "pop", prefix: true },
-  { href: "/admin/oznameni", label: "Oznámení", icon: Megaphone, anim: "wiggle", prefix: true },
-  { href: "/admin/hlasovani", label: "Hlasování", icon: Vote, anim: "pop", prefix: true },
-  { href: "/admin/uzivatele", label: "Uživatelé", icon: Users, anim: "bounce", prefix: true, adminOnly: true },
-  { href: "/admin/podporovatele", label: "Podporovatelé", icon: Crown, anim: "pop", prefix: true, adminOnly: true },
-  { href: "/admin/nastaveni", label: "Nastavení", icon: Settings, anim: "spin", prefix: true, adminOnly: true },
+export type AdminGroup = "obsah" | "trida" | "sprava";
+export const ADMIN_GROUPS: { key: AdminGroup; label: string }[] = [
+  { key: "obsah", label: "Obsah" },
+  { key: "trida", label: "Třída" },
+  { key: "sprava", label: "Správa" },
+];
+
+export const ADMIN_NAV: (NavItem & { adminOnly?: boolean; group?: AdminGroup })[] = [
+  { href: "/admin", label: "Přehled", icon: LayoutDashboard, anim: "pop" },
+  { href: "/admin/predmety", label: "Předměty", icon: BookOpen, anim: "pop", prefix: true, group: "obsah" },
+  { href: "/admin/materialy", label: "Materiály", icon: FolderOpen, anim: "bounce", prefix: true, group: "obsah" },
+  { href: "/admin/ukoly", label: "Úkoly", icon: ClipboardCheck, anim: "pop", prefix: true, group: "obsah" },
+  { href: "/admin/testy", label: "Testy", icon: FileCheck, anim: "wiggle", prefix: true, group: "obsah" },
+  { href: "/admin/poznamky", label: "Poznámky žáků", icon: NotebookPen, anim: "wiggle", prefix: true, group: "obsah" },
+  { href: "/admin/rozvrh", label: "Rozvrh", icon: CalendarDays, anim: "bounce", prefix: true, group: "trida" },
+  { href: "/admin/akce", label: "Akce a volné dny", icon: CalendarRange, anim: "pop", prefix: true, group: "trida" },
+  { href: "/admin/oznameni", label: "Oznámení", icon: Megaphone, anim: "wiggle", prefix: true, group: "trida" },
+  { href: "/admin/hlasovani", label: "Hlasování", icon: Vote, anim: "pop", prefix: true, group: "trida" },
+  { href: "/admin/uzivatele", label: "Uživatelé", icon: Users, anim: "bounce", prefix: true, adminOnly: true, group: "sprava" },
+  { href: "/admin/podporovatele", label: "Podporovatelé", icon: Crown, anim: "pop", prefix: true, adminOnly: true, group: "sprava" },
+  { href: "/admin/nastaveni", label: "Nastavení", icon: Settings, anim: "spin", prefix: true, adminOnly: true, group: "sprava" },
 ];
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "prefix">) {

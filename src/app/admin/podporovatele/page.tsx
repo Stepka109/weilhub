@@ -13,10 +13,18 @@ export default async function AdminSupportersPage() {
     <>
       <PageHeader
         title="Podporovatelé"
-        description="Kdo a kolik přispěl na projekt. Částky vidí jen administrátoři, podporovatelé dostanou korunku u avataru."
+        description="Podporovatelé mají korunku u avataru. Částky vidí jen admini."
       />
-      {error && <p className="mb-6 rounded-2xl bg-rose px-4 py-3 text-sm text-rose-ink">{error}</p>}
-      <DonationsManager donations={donations} users={users} today={todayIso()} />
+      {error && (
+        <p className="mb-6 rounded-2xl bg-rose px-4 py-3 text-sm text-rose-ink">
+          {error}
+        </p>
+      )}
+      <DonationsManager
+        donations={donations}
+        users={users}
+        today={todayIso()}
+      />
     </>
   );
 }

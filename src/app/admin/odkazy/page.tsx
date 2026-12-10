@@ -8,7 +8,7 @@ export default async function AdminLinksPage() {
   const links = await getAdminLinks();
   return (
     <>
-      <PageHeader title="Užitečné odkazy" description="Odkazy na školní systémy a další stránky. Pořadí lze měnit šipkami." />
+      <PageHeader title="Užitečné odkazy" />
       <LinksManager links={links} />
     </>
   );

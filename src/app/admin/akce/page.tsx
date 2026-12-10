@@ -10,7 +10,7 @@ export default async function AdminEventsPage() {
     <>
       <PageHeader
         title="Akce a volné dny"
-        description="Školní akce, prázdniny a další události. Volné dny se promítnou i do rozvrhu a kalendáře."
+        description="Volné dny se propíšou do rozvrhu i kalendáře."
       />
       <EventsManager events={events} />
     </>
