@@ -89,4 +89,4 @@ alter table public.push_subscriptions
   check (topics <@ array['tests', 'assignments', 'announcements', 'timetable', 'materials', 'grades']);
 alter table public.push_subscriptions
   alter column topics set default array['tests', 'assignments', 'announcements', 'timetable', 'materials', 'grades'];
-update public.push_subscriptions set topics = array_append(topics, 'grades') where not ('grades' = any (topics));
+-- Stávajícím odběrům se „grades“ přidá až při propojení Bakalářů (dělá server).

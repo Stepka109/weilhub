@@ -221,6 +221,13 @@ export async function linkGrades(
   if (error) throw new GradesError("Propojení se nepodařilo uložit.");
   const json = await fetchMarks(tokens.access);
   await save(db, userId, json, true);
+  // Upozornění na nové známky zapnout na zařízeních, kde má upozornění zapnutá
+  const { data: subs } = await db.from("push_subscriptions").select("endpoint, topics").eq("user_id", userId);
+  for (const sub of subs ?? []) {
+    if (!(sub.topics as string[]).includes("grades")) {
+      await db.from("push_subscriptions").update({ topics: [...(sub.topics as string[]), "grades"] }).eq("endpoint", sub.endpoint);
+    }
+  }
   await db
     .from("bakalari_links")
     .update({ synced_at: new Date().toISOString(), sync_started_at: null })
