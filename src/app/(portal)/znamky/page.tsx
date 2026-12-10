@@ -1,6 +1,6 @@
-import { ChevronRight, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { EmptyState, PageHeader } from "@/components/ui/misc";
+import { EmptyState, PageHeader, PillTabs } from "@/components/ui/misc";
 import { GradeChip } from "@/components/grades/grade-chip";
 import {
   LinkForm,
@@ -15,7 +15,9 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 
 export const metadata = { title: "Známky" };
 
-export default async function GradesPage() {
+export default async function GradesPage({
+  searchParams,
+}: PageProps<"/znamky">) {
   const user = await requireUser();
   if (!gradesConfigured()) {
     return (
@@ -57,15 +59,17 @@ export default async function GradesPage() {
   }
 
   scheduleGradesSync(user.id);
+  const sp = await searchParams;
+  const view = sp.zobrazeni === "predmety" ? "predmety" : "nejnovejsi";
   const { subjects, grades } = await getMyGrades();
   const unseen = grades.filter((g) => !g.seen).length;
   const bySubject = new Map<string, GradeItem[]>();
   for (const g of grades)
     bySubject.set(g.subject_id, [...(bySubject.get(g.subject_id) ?? []), g]);
-  const name = (id: string) =>
-    subjects.find((s) => s.subject_id === id)?.name ||
-    subjects.find((s) => s.subject_id === id)?.abbr ||
-    "";
+  const subjectName = (id: string) => {
+    const s = subjects.find((x) => x.subject_id === id);
+    return s?.name || s?.abbr || "";
+  };
 
   return (
     <>
@@ -92,135 +96,119 @@ export default async function GradesPage() {
           <EmptyState icon={GraduationCap} title="Zatím žádné známky" />
         </Card>
       ) : (
-        <div className="space-y-6">
-          <Card className="p-4 sm:p-5">
-            <h2 className="mb-3 font-display text-[1.05rem] font-semibold text-ink">
-              Nejnovější
-            </h2>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {grades.slice(0, 6).map((g) => (
-                <li
-                  key={g.id}
-                  className="flex items-center gap-3 rounded-xl bg-bg/70 px-3 py-2.5"
-                >
-                  <GradeChip
-                    mark={g.mark_text}
-                    weight={g.weight}
-                    isNew={!g.seen}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-ink">
-                      {name(g.subject_id)}
-                    </span>
-                    <span className="block truncate text-sm text-muted">
-                      {g.caption || g.theme || "—"}
-                    </span>
-                  </span>
-                  {g.mark_date && (
-                    <span className="shrink-0 text-sm text-muted">
-                      {formatDate(g.mark_date, "d. M.")}
-                    </span>
-                  )}
+        <>
+          <div className="mb-6 flex justify-center">
+            <PillTabs
+              label="Zobrazení známek"
+              items={[
+                {
+                  href: "/znamky",
+                  label: "Od nejnovějších",
+                  active: view === "nejnovejsi",
+                },
+                {
+                  href: "/znamky?zobrazeni=predmety",
+                  label: "Podle předmětů",
+                  active: view === "predmety",
+                },
+              ]}
+            />
+          </div>
+
+          {view === "nejnovejsi" ? (
+            <ul className="space-y-2">
+              {grades.map((g) => (
+                <li key={g.id}>
+                  <GradeRow grade={g} title={subjectName(g.subject_id)} />
                 </li>
               ))}
             </ul>
-          </Card>
-
-          <ul className="grid gap-4 md:grid-cols-2">
-            {subjects
-              .filter((s) => bySubject.has(s.subject_id) || s.average)
-              .map((s) => {
-                const list = bySubject.get(s.subject_id) ?? [];
-                return (
-                  <li key={s.subject_id}>
-                    <Card className="h-full p-4 sm:p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <h2 className="min-w-0 font-display text-[1.05rem] leading-snug font-semibold text-ink">
-                          {s.name || s.abbr}
-                        </h2>
-                        {s.average && (
-                          <span className="shrink-0 text-right">
-                            <span className="block font-display text-2xl leading-none font-bold text-ink tabular-nums">
-                              {s.average}
-                            </span>
-                            <span className="text-[11px] text-muted">
-                              průměr
-                            </span>
+          ) : (
+            <div className="space-y-8">
+              {subjects
+                .filter((s) => bySubject.has(s.subject_id))
+                .map((s) => (
+                  <section
+                    key={s.subject_id}
+                    aria-labelledby={`p-${s.subject_id}`}
+                  >
+                    <div className="mb-3 flex items-center justify-between gap-3 border-b-2 border-ink pb-2">
+                      <h2
+                        id={`p-${s.subject_id}`}
+                        className="min-w-0 truncate font-display text-lg font-bold text-ink"
+                      >
+                        {s.name || s.abbr}
+                      </h2>
+                      {s.average && (
+                        <span className="shrink-0 rounded-full bg-accent/30 px-3 py-1 text-sm font-semibold text-ink">
+                          Průměr{" "}
+                          <span className="font-display text-base font-bold tabular-nums">
+                            {s.average}
                           </span>
-                        )}
-                      </div>
-                      {list.length > 0 && (
-                        <>
-                          <ul
-                            className="mt-3 flex flex-wrap gap-1.5"
-                            aria-label={`Známky – ${s.name}`}
-                          >
-                            {list.map((g) => (
-                              <li
-                                key={g.id}
-                                title={[
-                                  g.caption,
-                                  g.mark_date && formatDate(g.mark_date),
-                                  g.weight ? `váha ${g.weight}` : "",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              >
-                                <GradeChip
-                                  mark={g.mark_text}
-                                  weight={g.weight}
-                                  size="sm"
-                                  isNew={!g.seen}
-                                />
-                              </li>
-                            ))}
-                          </ul>
-                          <details className="group mt-3">
-                            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                              <ChevronRight
-                                className="size-4 transition-transform group-open:rotate-90"
-                                aria-hidden
-                              />
-                              Podrobnosti
-                            </summary>
-                            <ul className="mt-2 divide-y divide-line">
-                              {list.map((g) => (
-                                <li
-                                  key={g.id}
-                                  className="flex items-center gap-3 py-2"
-                                >
-                                  <GradeChip
-                                    mark={g.mark_text}
-                                    weight={g.weight}
-                                    size="sm"
-                                  />
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-medium text-ink">
-                                      {g.caption || g.theme || "—"}
-                                    </span>
-                                    <span className="block text-xs text-muted">
-                                      {[
-                                        g.mark_date && formatDate(g.mark_date),
-                                        g.weight ? `váha ${g.weight}` : "",
-                                        g.points,
-                                      ]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                    </span>
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        </>
+                        </span>
                       )}
-                    </Card>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
+                    </div>
+                    <ul className="space-y-2">
+                      {bySubject.get(s.subject_id)!.map((g) => (
+                        <li key={g.id}>
+                          <GradeRow
+                            grade={g}
+                            title={g.caption || g.theme || "Známka"}
+                            sub={g.caption ? g.theme : ""}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+            </div>
+          )}
+        </>
       )}
     </>
+  );
+}
+
+/** Řádek známky: známka vlevo, předmět/popis uprostřed, datum a váha vpravo (na mobilu pod sebou). */
+function GradeRow({
+  grade: g,
+  title,
+  sub,
+}: {
+  grade: GradeItem;
+  title: string;
+  sub?: string;
+}) {
+  const second = sub ?? g.caption;
+  const third = sub === undefined ? g.theme : "";
+  return (
+    <div className="flex items-center gap-3 rounded-card border border-line bg-card px-3 py-3 sm:gap-4 sm:px-5">
+      <GradeChip
+        mark={g.mark_text}
+        weight={g.weight}
+        size="lg"
+        isNew={!g.seen}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold text-ink">{title}</p>
+        {second && <p className="truncate text-sm text-slate-ink">{second}</p>}
+        {third && <p className="truncate text-xs text-muted">{third}</p>}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+        {g.mark_date && (
+          <span className="text-xs text-muted tabular-nums sm:text-sm">
+            {formatDate(g.mark_date)}
+          </span>
+        )}
+        {g.weight !== null && (
+          <span className="rounded-md bg-slate-soft px-1.5 py-0.5 text-[11px] font-semibold text-slate-ink sm:text-xs">
+            Váha {g.weight}
+          </span>
+        )}
+        {g.points && (
+          <span className="text-[11px] text-muted">{g.points} b.</span>
+        )}
+      </div>
+    </div>
   );
 }
