@@ -62,6 +62,7 @@ export async function linkBakalari(
     };
   }
   revalidatePath("/znamky");
+  revalidatePath("/absence");
   revalidatePath("/");
   return { ok: true, message: "Propojeno." };
 }
@@ -73,6 +74,7 @@ export async function unlinkBakalari(): Promise<ActionResult> {
   if (!db) return { ok: false, error: "Známky zatím nejsou zapnuté." };
   await unlinkGrades(db, auth.user.id);
   revalidatePath("/znamky");
+  revalidatePath("/absence");
   revalidatePath("/");
   return { ok: true, message: "Odpojeno – známky i přístup jsou smazané." };
 }
@@ -90,6 +92,7 @@ export async function refreshGrades(): Promise<ActionResult> {
     .eq("user_id", auth.user.id)
     .maybeSingle();
   revalidatePath("/znamky");
+  revalidatePath("/absence");
   return data?.last_error
     ? { ok: false, error: data.last_error }
     : { ok: true, message: "Známky jsou aktuální." };

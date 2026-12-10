@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarDays,
   CalendarRange,
+  CalendarX2,
   ClipboardCheck,
   Crown,
   FileCheck,
@@ -41,6 +42,7 @@ export const PORTAL_NAV: NavItem[] = [
   { href: "/oznameni", label: "Oznámení", icon: Bell, anim: "bell", prefix: true },
   { href: "/jidelna", label: "Jídelna", icon: UtensilsCrossed, anim: "wiggle", prefix: true },
   { href: "/znamky", label: "Známky", icon: GraduationCap, anim: "pop", prefix: true },
+  { href: "/absence", label: "Absence", icon: CalendarX2, anim: "wiggle", prefix: true },
 ];
 
 export const MOBILE_PRIMARY = ["/", "/testy", "/ukoly", "/rozvrh"];

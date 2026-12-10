@@ -736,4 +736,22 @@ describe("známky", () => {
     await asAnon(db);
     await expect(db.query("select * from public.grades")).rejects.toThrow();
   });
+
+  it("absenci vidí jen její majitel – ani admin ne", async () => {
+    await asSuperuser(db);
+    await db.query("insert into public.absence_snapshots (user_id, data) values ($1, '{\"days\":[]}')", [studentId]);
+    await asUser(db, studentId);
+    expect(await count("select 1 from public.absence_snapshots")).toBe(1);
+    await db.query("update public.absence_snapshots set data = '{}'");
+    for (const other of [adminId, editorId]) {
+      await asUser(db, other);
+      expect(await count("select 1 from public.absence_snapshots")).toBe(0);
+      await db.query("delete from public.absence_snapshots");
+    }
+    await asSuperuser(db);
+    const r = await db.query<{ data: object }>("select data from public.absence_snapshots");
+    expect(r.rows).toEqual([{ data: { days: [] } }]);
+    await asAnon(db);
+    await expect(db.query("select * from public.absence_snapshots")).rejects.toThrow();
+  });
 });

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bakFetch } from "./bakalari-engine";
+import { parseAbsence, type BakAbsence } from "./absence";
 import {
   newGradeIds,
   parseMarks,
@@ -65,6 +66,22 @@ async function tokenRequest(body: Record<string, string>): Promise<Tokens> {
   if (!json.access_token || !json.refresh_token)
     throw new GradesError("Bakaláři nevrátili přihlašovací údaje.");
   return { access: json.access_token, refresh: json.refresh_token };
+}
+
+/** Absence se načítá spolu se známkami; když selže, známky to nezastaví. */
+async function syncAbsence(db: SupabaseClient, userId: string, access: string) {
+  try {
+    const res = await bakFetch("/api/3/absence/student", {
+      headers: { Authorization: `Bearer ${access}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return;
+    const data = parseAbsence((await res.json()) as BakAbsence);
+    await db.from("absence_snapshots").upsert({ user_id: userId, data, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  } catch (e) {
+    console.error("[absence]", e instanceof Error ? e.message : e);
+  }
 }
 
 async function fetchMarks(access: string): Promise<BakMarks> {
@@ -225,6 +242,7 @@ export async function linkGrades(
   }
   const json = await fetchMarks(tokens.access);
   await save(db, userId, json, true);
+  await syncAbsence(db, userId, tokens.access);
   // Upozornění na nové známky zapnout na zařízeních, kde má upozornění zapnutá
   const { data: subs } = await db.from("push_subscriptions").select("endpoint, topics").eq("user_id", userId);
   for (const sub of subs ?? []) {
@@ -239,6 +257,7 @@ export async function linkGrades(
 }
 
 export async function unlinkGrades(db: SupabaseClient, userId: string) {
+  await db.from("absence_snapshots").delete().eq("user_id", userId);
   await db.from("grades").delete().eq("user_id", userId);
   await db.from("grade_subjects").delete().eq("user_id", userId);
   await db.from("bakalari_links").delete().eq("user_id", userId);
@@ -296,6 +315,7 @@ export async function syncGrades(
       .eq("user_id", userId);
     const json = await fetchMarks(tokens.access);
     const { fresh, subjects } = await save(db, userId, json, false);
+    await syncAbsence(db, userId, tokens.access);
     await db
       .from("bakalari_links")
       .update({

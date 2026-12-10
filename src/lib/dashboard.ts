@@ -6,6 +6,7 @@
 export const DASHBOARD_TILES = [
   { key: "rozvrh", href: "/rozvrh", label: "Rozvrh" },
   { key: "znamky", href: "/znamky", label: "Známky" },
+  { key: "absence", href: "/absence", label: "Absence" },
   { key: "ukoly", href: "/ukoly", label: "Úkoly" },
   { key: "testy", href: "/testy", label: "Testy" },
   { key: "materialy", href: "/materialy", label: "Materiály" },

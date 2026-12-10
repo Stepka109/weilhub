@@ -68,3 +68,10 @@ export async function getMyGrades(
     })),
   };
 }
+
+/** Poslední stav absence – databáze (RLS) vydá jen vlastní. */
+export async function getMyAbsence(): Promise<{ data: import("@/lib/absence").AbsenceSnapshot; updated_at: string } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("absence_snapshots").select("data, updated_at").maybeSingle();
+  return data?.data && Object.keys(data.data).length ? (data as { data: import("@/lib/absence").AbsenceSnapshot; updated_at: string }) : null;
+}
