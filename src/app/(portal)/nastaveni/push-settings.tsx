@@ -130,7 +130,7 @@ export function PushSettings({ subscriptions }: { subscriptions: { endpoint: str
     <Card id="upozorneni" className="mt-6 scroll-mt-28">
       <CardHeader
         title="Upozornění"
-        description="Telefon ti dá vědět o novém testu, úkolu, oznámení nebo změně v rozvrhu. Zapíná se zvlášť na každém zařízení."
+        description="Nové testy, úkoly, oznámení a změny rozvrhu. Zapíná se na každém zařízení zvlášť."
         icon={<Bell className="size-5 text-muted" aria-hidden />}
       />
       <CardBody className="space-y-5">

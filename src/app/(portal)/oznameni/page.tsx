@@ -74,7 +74,7 @@ export default async function AnnouncementsPage() {
 
       {items.length === 0 && polls.length === 0 ? (
         <Card>
-          <EmptyState icon={Megaphone} title="Zatím žádná oznámení" description="Důležité informace pro třídu se objeví tady." />
+          <EmptyState icon={Megaphone} title="Zatím žádná oznámení" />
         </Card>
       ) : (
         feed.length > 0 && (
@@ -120,7 +120,7 @@ function NoticeCard({ a, unread }: { a: Announcement; unread: boolean }) {
       className={cn(
         "p-5 sm:p-6",
         a.priority === "important" && "border-rose-ink/20",
-        unread && "ring-1 ring-primary/25",
+        unread && "border-accent ring-1 ring-accent",
         rel.past && "opacity-75",
       )}
     >

@@ -77,7 +77,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
         eyebrow={
           <div className="flex flex-wrap gap-2">
             <Badge className={cn(c.bg, c.ink)}>{subject.abbreviation}</Badge>
-            {subject.has_groups && <Badge tone="lavender">Dělený předmět · S1 / S2</Badge>}
+            {subject.has_groups && <Badge tone="lavender">S1 / S2</Badge>}
             {subject.has_groups && (subject.teacher_s1 || subject.teacher_s2) ? (
               (["S1", "S2"] as const).map((g) => {
                 const t = (g === "S1" ? subject.teacher_s1 : subject.teacher_s2) ?? subject.teacher;
@@ -105,11 +105,6 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
             hrefFor={(q) => href({ tab, tema: tab === "materialy" ? topicId : undefined, skupina: q })}
           />
           {!myGroup && <GroupPicker className="mb-4" />}
-          <p className="mb-4 text-center text-sm text-muted">
-            {view === "both"
-              ? "Zobrazen obsah obou skupin – u každé položky je štítek skupiny."
-              : `Obsah skupiny ${view} a společný obsah pro obě skupiny.`}
-          </p>
         </>
       )}
 
@@ -159,7 +154,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
             </div>
             <div className="p-2 sm:p-3">
               {materials.length === 0 ? (
-                <EmptyState icon={FolderOpen} title="Žádné materiály" description="V tomto výběru zatím nejsou žádné publikované materiály." />
+                <EmptyState icon={FolderOpen} title="Žádné materiály" />
               ) : (
                 materials.map((m) => <MaterialRow key={m.id} material={m} showSubject={false} />)
               )}
@@ -171,7 +166,7 @@ export default async function SubjectPage({ params, searchParams }: PageProps<"/
       {tab === "ukoly" && (
         <Card className="p-2 sm:p-3">
           {assignments.length === 0 ? (
-            <EmptyState icon={ClipboardCheck} title="Žádné úkoly" description="K tomuto předmětu zatím nejsou zadané úkoly." />
+            <EmptyState icon={ClipboardCheck} title="Žádné úkoly" />
           ) : (
             <ul>
               {assignments.map((a) => (

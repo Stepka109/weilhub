@@ -43,7 +43,7 @@ export function CalendarSetup({ status }: { status: { createdAt: string; lastUse
     <Card className="mt-6">
       <CardHeader
         title="Kalendář v telefonu"
-        description="Testy, úkoly, akce a termíny se samy objeví v Google, Apple nebo Outlook kalendáři."
+        description="Testy, úkoly a akce ve tvém kalendáři."
         icon={<CalendarPlus className="size-5 text-muted" aria-hidden />}
       />
       <CardBody className="space-y-5">

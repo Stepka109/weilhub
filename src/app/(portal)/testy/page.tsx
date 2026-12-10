@@ -8,6 +8,7 @@ import { getMyGroup } from "@/lib/auth";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { getExams } from "@/lib/data/portal";
 import { dueInfo, formatDate, formatTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Testy" };
 
@@ -18,7 +19,7 @@ export default async function ExamsPage({ searchParams }: PageProps<"/testy">) {
 
   return (
     <>
-      <PageHeader title="Testy a písemky" />
+      <PageHeader title="Testy" />
       <PillTabs
         label="Zobrazení testů"
         className="mb-6"
@@ -36,65 +37,72 @@ export default async function ExamsPage({ searchParams }: PageProps<"/testy">) {
           />
         </Card>
       ) : (
-        <ol className="relative space-y-4 border-l-2 border-line pl-6 sm:ml-2">
+        <ol className="space-y-3">
           {exams.map((e) => {
             const info = dueInfo(e.exam_date);
+            const soon = !past && info.days >= 0 && info.days <= 2;
             return (
-              <li key={e.id} id={`test-${e.id}`} className="relative scroll-mt-28 target:*:ring-2 target:*:ring-primary">
-                <span
-                  className={`absolute top-6 -left-[33px] size-4 rounded-full border-4 border-bg ${info.days <= 2 && info.days >= 0 ? "bg-orange-ink" : "bg-primary"}`}
-                  aria-hidden
-                />
-                <Card className="p-5 sm:p-6">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <div className="flex w-20 shrink-0 flex-col items-center rounded-2xl bg-bg py-3">
-                      <span className="text-xs text-muted capitalize">{formatDate(e.exam_date, "EEEE")}</span>
-                      <span className="font-display text-2xl font-bold text-ink">{formatDate(e.exam_date, "d.")}</span>
-                      <span className="text-xs text-muted">{formatDate(e.exam_date, "LLLL")}</span>
+              <li key={e.id} id={`test-${e.id}`} className="scroll-mt-28 target:*:ring-2 target:*:ring-accent">
+                <Card className="flex gap-4 p-4 sm:gap-5 sm:p-5">
+                  <div
+                    className={cn(
+                      "flex w-16 shrink-0 flex-col items-center self-start rounded-xl py-2.5 sm:w-20",
+                      soon ? "bg-accent text-accent-ink" : "bg-bg text-ink",
+                      past && "opacity-70",
+                    )}
+                  >
+                    <span className={cn("text-[11px] capitalize", soon ? "text-accent-ink/80" : "text-muted")}>
+                      {formatDate(e.exam_date, "EEEEEE")}
+                    </span>
+                    <span className="font-display text-2xl leading-tight font-bold">{formatDate(e.exam_date, "d.")}</span>
+                    <span className={cn("text-[11px]", soon ? "text-accent-ink/80" : "text-muted")}>{formatDate(e.exam_date, "LLL")}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg leading-snug font-semibold text-ink">{e.title}</h2>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <SubjectBadge subject={e.subject} link />
+                      <GroupBadge group={e.study_group} className="h-6" />
+                      {!past && <Badge tone={soon ? "orange" : "slate"}>{info.label}</Badge>}
+                      {e.exam_time && (
+                        <Badge tone="outline">
+                          <Clock3 aria-hidden /> {formatTime(e.exam_time)}
+                        </Badge>
+                      )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <SubjectBadge subject={e.subject} link />
-                        <GroupBadge group={e.study_group} className="h-6" />
-                        {!past && <Badge tone={info.days <= 2 ? "orange" : "slate"}>{info.label}</Badge>}
-                        {e.exam_time && (
-                          <Badge tone="outline">
-                            <Clock3 aria-hidden /> {formatTime(e.exam_time)}
-                          </Badge>
+                    {(e.scope || e.notes) && (
+                      <div className="mt-3 space-y-2 rounded-xl bg-bg px-4 py-3 text-sm">
+                        {e.scope && (
+                          <p className="whitespace-pre-line text-slate-ink">
+                            <span className="mr-1.5 inline-flex items-center gap-1 font-semibold text-ink">
+                              <BookOpen className="size-3.5" aria-hidden /> Učivo:
+                            </span>
+                            {e.scope}
+                          </p>
+                        )}
+                        {e.notes && (
+                          <p className="whitespace-pre-line text-slate-ink">
+                            <span className="mr-1.5 inline-flex items-center gap-1 font-semibold text-ink">
+                              <NotebookText className="size-3.5" aria-hidden /> Pozn.:
+                            </span>
+                            {e.notes}
+                          </p>
                         )}
                       </div>
-                      <h2 className="mt-2.5 text-lg font-semibold text-ink">{e.title}</h2>
-                      {e.scope && (
-                        <div className="mt-3">
-                          <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-                            <BookOpen className="size-4 text-muted" aria-hidden /> Rozsah učiva
-                          </p>
-                          <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-slate-ink">{e.scope}</p>
-                        </div>
-                      )}
-                      {e.notes && (
-                        <div className="mt-3">
-                          <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-                            <NotebookText className="size-4 text-muted" aria-hidden /> Poznámky
-                          </p>
-                          <p className="mt-1 text-sm whitespace-pre-line text-slate-ink">{e.notes}</p>
-                        </div>
-                      )}
-                      {e.materials.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {e.materials.map(({ material }) => (
-                            <Link
-                              key={material!.id}
-                              href={`/materialy/${material!.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-light-blue px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft-hover"
-                            >
-                              <BookOpen className="size-3.5" aria-hidden />
-                              {material!.title}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    )}
+                    {e.materials.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {e.materials.map(({ material }) => (
+                          <Link
+                            key={material!.id}
+                            href={`/materialy/${material!.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-ink/25 hover:bg-bg"
+                          >
+                            <BookOpen className="size-3.5 text-muted" aria-hidden />
+                            {material!.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </Card>
               </li>

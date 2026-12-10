@@ -50,9 +50,9 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/materi
         <div className="p-2 sm:p-3">
           {materials.length === 0 ? (
             favoritesOnly ? (
-              <EmptyState icon={Heart} title="Zatím nemáš oblíbené materiály" description="V detailu materiálu klikni na „Přidat do oblíbených“." />
+              <EmptyState icon={Heart} title="Zatím nemáš oblíbené materiály" description="Přidáš je srdíčkem v detailu materiálu." />
             ) : (
-              <EmptyState icon={FolderOpen} title="Žádné materiály" description="Zkus změnit filtry, nebo počkej, až přibudou nové materiály." />
+              <EmptyState icon={FolderOpen} title="Žádné materiály" description="Zkus jiné filtry." />
             )
           ) : (
             materials.map((m) => <MaterialRow key={m.id} material={m} />)

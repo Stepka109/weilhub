@@ -22,8 +22,8 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <div className="mb-4 grid size-14 place-items-center rounded-full bg-light-blue text-primary">
-        <Icon className="size-6" aria-hidden />
+      <div className="mb-4 grid size-16 place-items-center rounded-2xl bg-accent/25 text-ink">
+        <Icon className="size-7" strokeWidth={1.6} aria-hidden />
       </div>
       <h3 className="text-base font-semibold text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
@@ -50,7 +50,7 @@ export function PageHeader({
       {back && (
         <Link
           href={back.href}
-          className="group mb-3 inline-flex items-center gap-1 rounded-full text-sm font-medium text-muted transition-colors hover:text-primary"
+          className="group mb-3 inline-flex h-8 items-center gap-1 rounded-full border border-line bg-card pr-3 pl-2 text-sm font-medium text-muted transition-colors hover:border-ink/25 hover:text-ink"
         >
           <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
           {back.label}
@@ -59,7 +59,7 @@ export function PageHeader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {eyebrow && <div className="mb-2">{eyebrow}</div>}
-          <h1 className="text-[1.65rem] leading-tight font-bold text-ink sm:text-[2rem]">{title}</h1>
+          <h1 className="font-display text-[1.75rem] leading-tight font-bold text-ink sm:text-[2rem]">{title}</h1>
           {description && <p className="mt-1.5 max-w-2xl text-[0.95rem] text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -98,7 +98,7 @@ export function PillTabs({
 }) {
   return (
     <nav aria-label={label} className={cn("scrollbar-none -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
-      <ul className="inline-flex gap-1 rounded-full border border-line bg-card p-1 shadow-card">
+      <ul className="inline-flex gap-1 rounded-full border border-line bg-card p-1">
         {items.map((it) => (
           <li key={it.href}>
             <Link
@@ -107,7 +107,7 @@ export function PillTabs({
               aria-current={it.active ? "page" : undefined}
               className={cn(
                 "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150",
-                it.active ? "bg-primary text-on-primary shadow-sm" : "text-muted hover:bg-slate-soft hover:text-ink",
+                it.active ? "bg-ink text-card" : "text-muted hover:bg-slate-soft hover:text-ink",
               )}
             >
               {it.label}
@@ -115,7 +115,7 @@ export function PillTabs({
                 <span
                   className={cn(
                     "rounded-full px-1.5 text-xs",
-                    it.active ? "bg-on-primary/20 text-on-primary" : "bg-slate-soft text-slate-ink",
+                    it.active ? "bg-card/20 text-card" : "bg-slate-soft text-slate-ink",
                   )}
                 >
                   {it.count}

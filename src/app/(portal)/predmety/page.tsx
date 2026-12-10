@@ -17,7 +17,7 @@ export default async function SubjectsPage() {
       <PageHeader title="Předměty" />
       {subjects.length === 0 ? (
         <Card>
-          <EmptyState icon={BookOpen} title="Zatím tu nejsou žádné předměty" description="Předměty přidává správce v administraci." />
+          <EmptyState icon={BookOpen} title="Zatím tu nejsou žádné předměty" />
         </Card>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

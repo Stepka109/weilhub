@@ -56,7 +56,7 @@ export function WidgetSetup({ status }: { status: { createdAt: string; lastUsedA
     <Card className="mt-6">
       <CardHeader
         title="Widget na telefon"
-        description="Rozvrh a oběd v jídelně přímo na ploše telefonu – na iPhonu i na Androidu."
+        description="Rozvrh a oběd na ploše telefonu."
         icon={<Smartphone className="size-5 text-muted" aria-hidden />}
       />
       <CardBody className="space-y-5">

@@ -3,7 +3,10 @@ import { ExternalLink, UtensilsCrossed } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { CanteenDishes, canteenDayLabel } from "@/components/portal/canteen-menu";
+import {
+  CanteenDishes,
+  canteenDayLabel,
+} from "@/components/portal/canteen-menu";
 import { requireUser } from "@/lib/auth";
 import { CANTEEN_ORDER_URL, CANTEEN_URL, getCanteenMenu } from "@/lib/canteen";
 import { todayIso } from "@/lib/dates";
@@ -23,7 +26,11 @@ export default async function CanteenPage() {
         description="Objednávky na Strava.cz"
         actions={
           <Button asChild variant="outline">
-            <a href={CANTEEN_ORDER_URL} target="_blank" rel="noopener noreferrer">
+            <a
+              href={CANTEEN_ORDER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Objednat na Strava.cz <ExternalLink aria-hidden />
             </a>
           </Button>
@@ -34,27 +41,40 @@ export default async function CanteenPage() {
           <EmptyState
             icon={UtensilsCrossed}
             title="Jídelníček se teď nepodařilo načíst"
-            description="Strava.cz neodpovídá. Zkus to za chvíli, nebo se podívej přímo na Strava.cz."
+            description="Strava.cz neodpovídá, zkus to za chvíli."
           />
         </Card>
       ) : days.length === 0 ? (
         <Card>
-          <EmptyState icon={UtensilsCrossed} title="Jídelníček zatím není zveřejněný" description="Jídelna ho obvykle zveřejní na týden dopředu." />
+          <EmptyState
+            icon={UtensilsCrossed}
+            title="Jídelníček zatím není zveřejněný"
+           
+          />
         </Card>
       ) : (
-        days.map((d) => (
-          <Card key={d.date} className="p-5 sm:p-6">
-            <h2 className="mb-3 font-display text-lg font-bold text-ink">{canteenDayLabel(d.date, today)}</h2>
-            <CanteenDishes day={d} />
-          </Card>
-        ))
+        <div className="grid gap-4 lg:grid-cols-2">
+          {days.map((d) => (
+            <Card key={d.date} className="p-5 sm:p-6">
+              <h2 className="mb-3 font-display text-lg font-bold text-ink">
+                {canteenDayLabel(d.date, today)}
+              </h2>
+              <CanteenDishes day={d} />
+            </Card>
+          ))}
+        </div>
       )}
       <p className="text-xs text-muted">
         Zdroj:{" "}
-        <a href={CANTEEN_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
+        <a
+          href={CANTEEN_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:text-primary"
+        >
           Strava.cz – jídelna 5228
         </a>
-        . Čísla v závorce jsou alergeny (po najetí myší uvidíš názvy).
+        . Čísla v závorce = alergeny.
       </p>
     </div>
   );
