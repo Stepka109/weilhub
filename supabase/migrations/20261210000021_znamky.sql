@@ -14,7 +14,7 @@
 
 create table public.bakalari_links (
   user_id          uuid primary key references public.profiles (id) on delete cascade,
-  token_enc        text not null check (char_length(token_enc) <= 4000),
+  token_enc        text not null check (char_length(token_enc) <= 16000),
   active           boolean not null default true,
   linked_at        timestamptz not null default now(),
   synced_at        timestamptz,

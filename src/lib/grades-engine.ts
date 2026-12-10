@@ -218,7 +218,11 @@ export async function linkGrades(
       },
       { onConflict: "user_id" },
     );
-  if (error) throw new GradesError("Propojení se nepodařilo uložit.");
+  if (error) {
+    // Jen kód a text chyby (bez hodnot řádku) + délka tokenu, nikdy token sám
+    console.error("[znamky] uložení propojení", error.code, error.message, "délka tokenu", tokens.refresh.length);
+    throw new GradesError(`Propojení se nepodařilo uložit (${error.code || "?"}: ${error.message.slice(0, 120)}).`);
+  }
   const json = await fetchMarks(tokens.access);
   await save(db, userId, json, true);
   // Upozornění na nové známky zapnout na zařízeních, kde má upozornění zapnutá
