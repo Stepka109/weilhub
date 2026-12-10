@@ -333,3 +333,12 @@
 .wh-tt .tt-row.st-holiday { background: var(--tt-state-bg); border: 2px solid var(--tt-purple); }
 .wh-tt .tt-row.st-holiday .tt-tag { background: var(--tt-purple); }
 .wh-tt .tt-row.is-now.st-default { background: var(--tt-now-bg); }
+
+/* Legenda: zmenšené buňky s písmenem stavu */
+.tt-legend-cell { position: relative; width: 30px; height: 22px; border-radius: 6px; display: grid; place-items: center; }
+.tt-legend-cell[data-letter]::after { content: attr(data-letter); font-size: 10px; font-weight: 800; color: #db2d2d; }
+.tt-legend-cell.st-new::after, .tt-legend-cell.st-event::after { color: #4f9a12; }
+.tt-legend-cell.st-holiday::after { color: #7c4ddc; }
+.tt-legend-cell.is-now-legend { background: var(--tt-now-bg, #ffe3bf); border: 2px solid #ff8a00; }
+.tt-legend-check { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #34c759; color: #fff; }
+.tt-legend-check svg { width: 12px; height: 12px; }

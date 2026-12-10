@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Info } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/misc";
 import { TimetableGrid, TimetableLegend } from "@/components/timetable/timetable-grid";
@@ -81,14 +81,8 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
   };
   const fromBakalari = bakalariConfigured() || (await bakalariRecentlySynced());
   const footer = (
-    <div className="mt-5 space-y-3">
-      <TimetableLegend />
-      <p className="flex items-start gap-2 text-sm text-muted">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {fromBakalari
-          ? "Synchronizováno z Bakalářů."
-          : "Spravováno ručně, změny ověř ve škole."}
-      </p>
+    <div className="mt-5">
+      <TimetableLegend source={fromBakalari ? "Synchronizováno z Bakalářů." : "Spravováno ručně, změny ověř ve škole."} />
     </div>
   );
 

@@ -438,38 +438,55 @@ export function TimetableGrid({
   );
 }
 
-export function TimetableLegend() {
-  const items = [
-    ["", "Výchozí hodina"],
-    ["st-changed", "S – změna / suplování"],
-    ["st-roomchanged", "M – změna místnosti"],
-    ["st-new", "N – nová hodina"],
-    ["st-event", "A – akce třídy"],
-    ["st-cancelled", "O – odpadá"],
-    ["st-holiday", "V – volno / svátek"],
+/** Legenda rozvrhu – sbalená pod rozvrhem, rozbalí se kliknutím. */
+export function TimetableLegend({ source }: { source?: string }) {
+  const states: [string, string, string][] = [
+    ["", "", "Běžná hodina"],
+    ["st-changed", "S", "Suplování / změna"],
+    ["st-roomchanged", "M", "Jiná místnost"],
+    ["st-cancelled", "O", "Odpadá"],
+    ["st-new", "N", "Hodina navíc"],
+    ["st-event", "A", "Akce třídy"],
+    ["st-holiday", "V", "Volno"],
   ];
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted" aria-label="Legenda rozvrhu">
-      {items.map(([cls, label]) => (
-        <li key={label} className="inline-flex items-center gap-2">
-          <span className={cn("tt-legend-dot", cls)} aria-hidden />
-          {label}
+    <details className="group rounded-card border border-line bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        Legenda
+        <ChevronRight className="ml-auto size-4 text-muted transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line px-4 py-3 text-sm text-ink sm:grid-cols-3 lg:grid-cols-4" aria-label="Legenda rozvrhu">
+        {states.map(([cls, letter, label]) => (
+          <li key={label} className="flex items-center gap-2.5">
+            <span className={cn("tt-legend-dot tt-legend-cell", cls)} data-letter={letter || undefined} aria-hidden />
+            {label}
+          </li>
+        ))}
+        <li className="flex items-center gap-2.5">
+          <span className="tt-legend-dot tt-legend-cell is-now-legend" aria-hidden />
+          Právě probíhá
         </li>
-      ))}
-      <li className="inline-flex items-center gap-2">
-        <span className="inline-flex gap-1" aria-hidden>
-          <span className="tt-mark-letter">T</span>
-          <span className="tt-mark-letter">U</span>
-        </span>
-        test / odevzdání úkolu
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <span className="inline-flex gap-1" aria-hidden>
-          <span className="tt-group" data-g="S1">S1</span>
-          <span className="tt-group" data-g="S2">S2</span>
-        </span>
-        hodina jen pro jednu skupinu
-      </li>
-    </ul>
+        <li className="flex items-center gap-2.5">
+          <span className="inline-flex gap-1" aria-hidden>
+            <span className="tt-mark-letter">T</span>
+            <span className="tt-mark-letter">U</span>
+          </span>
+          Test / úkol
+        </li>
+        <li className="flex items-center gap-2.5">
+          <span className="tt-legend-check" aria-hidden>
+            <Check strokeWidth={3.5} />
+          </span>
+          Zápis z hodiny
+        </li>
+        <li className="flex items-center gap-2.5">
+          <span className="tt-group" data-g="S1" aria-hidden>
+            S1
+          </span>
+          Jen pro skupinu
+        </li>
+      </ul>
+      {source && <p className="border-t border-line px-4 py-2.5 text-xs text-muted">{source}</p>}
+    </details>
   );
 }
