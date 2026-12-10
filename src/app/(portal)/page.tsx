@@ -278,11 +278,11 @@ export default async function DashboardPage() {
       </header>
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Dlaždice sekcí – na počítači v levém sloupci, na mobilu jako vodorovný pás */}
+        {/* Dlaždice sekcí – jen na počítači v levém sloupci; na mobilu je mají spodní lišta a „Sekce“ */}
         {layout.tiles.length > 0 && (
           <nav
             aria-label="Sekce"
-            className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:sticky lg:top-24 lg:grid lg:w-[13.5rem] lg:shrink-0 lg:grid-cols-2 lg:overflow-visible lg:pb-0"
+            className="hidden lg:sticky lg:top-24 lg:grid lg:w-[13.5rem] lg:shrink-0 lg:grid-cols-2 lg:gap-2.5"
           >
             {layout.tiles.map((key) => {
               const tile = DASHBOARD_TILES.find((t) => t.key === key)!;
@@ -294,7 +294,7 @@ export default async function DashboardPage() {
                 <Link
                   key={key}
                   href={tile.href}
-                  className="group relative flex w-[5.75rem] shrink-0 flex-col items-center justify-center gap-1.5 rounded-card border border-line bg-card px-1.5 py-3.5 text-center transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25 active:translate-y-0 lg:w-auto"
+                  className="group relative flex flex-col items-center justify-center gap-1.5 rounded-card border border-line bg-card px-1.5 py-3.5 text-center transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink/25 active:translate-y-0"
                 >
                   <span className="grid size-11 place-items-center rounded-xl text-ink transition-colors group-hover:bg-accent/30">
                     <Icon className="size-7" strokeWidth={1.5} aria-hidden />
