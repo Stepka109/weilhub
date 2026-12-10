@@ -179,7 +179,7 @@ export function TimetableDetail({ target, onClose }: { target: DetailTarget | nu
                 ))}
               </dl>
               {target.lessonNote && (
-                <section className="mx-4 mb-4 rounded-2xl border border-[#b9e2a3] bg-[#f1faea] px-4 py-3 sm:mx-6 sm:mt-4" aria-label="Zápis z hodiny">
+                <section className="mx-4 mb-4 rounded-2xl border border-lime-ink/25 bg-lime-soft px-4 py-3 sm:mx-6 sm:mt-4" aria-label="Zápis z hodiny">
                   <p className="flex items-center gap-2 text-xs font-semibold text-[#3d7a13] uppercase">
                     <NotebookPen className="size-4" aria-hidden /> Zápis z hodiny
                   </p>
@@ -200,7 +200,7 @@ export function TimetableDetail({ target, onClose }: { target: DetailTarget | nu
                     <li key={`${m.kind}-${m.id}`}>
                       <Link
                         href={m.href}
-                        className="flex items-center gap-3 rounded-2xl border border-[#ffd29a] bg-[#fff6eb] px-4 py-3 transition-colors hover:bg-[#ffecd4]"
+                        className="flex items-center gap-3 rounded-2xl border border-orange-ink/25 bg-orange px-4 py-3 transition-colors hover:border-orange-ink/50"
                       >
                         <span className="tt-mark-letter" aria-hidden>
                           {MARK_LETTER[m.kind]}

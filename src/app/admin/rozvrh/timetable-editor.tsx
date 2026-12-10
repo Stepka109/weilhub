@@ -409,7 +409,7 @@ function CellDialog({
                       )}
                     >
                       <span
-                        className="relative grid h-11 w-14 shrink-0 place-items-center rounded-lg border-2 border-dashed bg-white"
+                        className="relative grid h-11 w-14 shrink-0 place-items-center rounded-lg border-2 border-dashed bg-card"
                         style={{ borderColor: o.color }}
                         aria-hidden
                       >
