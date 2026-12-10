@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pushConfigured, sendToSubscription } from "@/lib/push";
 import type { ActionResult } from "@/lib/types";
 
-const topics = z.array(z.enum(["tests", "assignments", "announcements", "timetable", "materials"])).max(5);
+const topics = z.array(z.enum(["tests", "assignments", "announcements", "timetable", "materials", "grades"])).max(6);
 const endpoint = z.url().startsWith("https://").max(1000);
 const subscription = z.object({
   endpoint,

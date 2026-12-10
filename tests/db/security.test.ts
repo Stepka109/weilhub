@@ -709,3 +709,31 @@ describe("podporovatelé", () => {
     expect(after.rows[0].supporter_since).toBeNull();
   });
 });
+
+describe("známky", () => {
+  it("známky vidí jen jejich majitel – ani admin ne; zapisuje jen server", async () => {
+    await asSuperuser(db);
+    await db.query("insert into public.bakalari_links (user_id, token_enc) values ($1, 'v1:x')", [studentId]);
+    await db.query("insert into public.grade_subjects (user_id, subject_id, name) values ($1, 'M', 'Matematika')", [studentId]);
+    await db.query("insert into public.grades (user_id, id, subject_id, mark_text) values ($1, 'g1', 'M', '1')", [studentId]);
+
+    await asUser(db, studentId);
+    expect(await count("select 1 from public.grades")).toBe(1);
+    expect(await count("select 1 from public.grade_subjects")).toBe(1);
+    await db.query("update public.grades set seen = true where id = 'g1'");
+    await db.query("update public.grades set mark_text = '5', subject_id = 'X' where id = 'g1'");
+    const g = await db.query<{ mark_text: string; seen: boolean }>("select mark_text, seen from public.grades where id = 'g1'");
+    expect(g.rows[0]).toEqual({ mark_text: "1", seen: true });
+    await expect(db.query("insert into public.grades (user_id, id, subject_id, mark_text) values ($1, 'g2', 'M', '1')", [studentId])).rejects.toThrow();
+    expect(await count("select 1 from public.bakalari_links")).toBe(0);
+
+    for (const other of [adminId, editorId]) {
+      await asUser(db, other);
+      expect(await count("select 1 from public.grades")).toBe(0);
+      expect(await count("select 1 from public.grade_subjects")).toBe(0);
+      expect(await count("select 1 from public.bakalari_links")).toBe(0);
+    }
+    await asAnon(db);
+    await expect(db.query("select * from public.grades")).rejects.toThrow();
+  });
+});

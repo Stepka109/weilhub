@@ -66,7 +66,7 @@ class BakalariError extends Error {}
 /** Cookies od hostingu prostředníka (např. přístup k náhledové adrese) – jen v paměti serveru. */
 const proxyCookies = new Map<string, string>();
 
-async function bakFetch(path: string, init: RequestInit): Promise<Response> {
+export async function bakFetch(path: string, init: RequestInit): Promise<Response> {
   const proxy = process.env.BAKALARI_PROXY_URL?.trim();
   const key = process.env.BAKALARI_PROXY_KEY?.trim();
   if (!proxy || !key) return fetch(`${BAKALARI_URL}${path}`, init);

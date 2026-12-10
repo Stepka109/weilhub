@@ -20,6 +20,7 @@ export const DASHBOARD_CARDS = [
   { key: "today", label: "Dnes v rozvrhu" },
   { key: "tests", label: "Nejbližší testy" },
   { key: "tasks", label: "Úkoly" },
+  { key: "grades", label: "Známky" },
   { key: "canteen", label: "Jídelna" },
   { key: "events", label: "Akce a termíny" },
   { key: "news", label: "Oznámení" },

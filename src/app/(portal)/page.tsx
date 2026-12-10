@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   FileCheck,
   FolderOpen,
+  GraduationCap,
   LayoutGrid,
   Megaphone,
   Pin,
@@ -59,6 +60,9 @@ import {
   type TileKey,
 } from "@/lib/dashboard";
 import { vocative } from "@/lib/vocative";
+import { GradeChip } from "@/components/grades/grade-chip";
+import { getGradesLink, getMyGrades } from "@/lib/data/grades";
+import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 
 export const metadata = { title: "Domů" };
@@ -67,6 +71,7 @@ export default async function DashboardPage() {
   const user = await requireUser();
   // Změny rozvrhu a úkoly z Bakalářů (po odeslání stránky, nejvýš jednou za 20 min)
   scheduleBakalariSync();
+  const gradesOn = gradesConfigured();
   const today = todayIso();
   const group = user.profile.preferences?.studyGroup ?? null;
   const [
@@ -78,6 +83,7 @@ export default async function DashboardPage() {
     timetable,
     polls,
     canteen,
+    gradesLink,
   ] = await Promise.all([
     // Nesplněné úkoly včetně těch po termínu (za poslední 2 týdny)
     getAssignments(user.id, {
@@ -99,7 +105,11 @@ export default async function DashboardPage() {
     getPolls(user.id, { onlyOpen: true }).catch(() => []),
     // Jídelníček ze Strava.cz (při výpadku se karta nezobrazí)
     getCanteenMenu(),
+    gradesOn ? getGradesLink(user.id) : Promise.resolve(null),
   ]);
+  // Známky: obnoví se po odeslání stránky (vlastní + pár dalších kvůli upozorněním)
+  if (gradesOn) scheduleGradesSync(gradesLink?.active ? user.id : null);
+  const myGrades = gradesLink?.active ? await getMyGrades(5) : null;
   const canteenDay = canteen
     ? canteenDayFor(canteen, today, nowMinutes())
     : null;
@@ -194,6 +204,61 @@ export default async function DashboardPage() {
                 <DueBadge date={a.due_date} />
               </li>
             ))}
+          </ul>
+        )}
+      </DashCard>
+    ),
+    grades: !gradesOn ? null : (
+      <DashCard title="Známky" href="/znamky" icon={GraduationCap}>
+        {!myGrades ? (
+          <Link
+            href="/znamky"
+            className="flex items-center gap-3 rounded-xl bg-bg/70 px-3 py-3 text-sm font-medium text-ink hover:bg-bg"
+          >
+            <GraduationCap className="size-5 text-muted" aria-hidden />
+            <span className="flex-1">
+              {gradesLink
+                ? "Propoj Bakaláře znovu"
+                : "Propoj Bakaláře a uvidíš tu své známky"}
+            </span>
+            <ArrowRight className="size-4 text-muted" aria-hidden />
+          </Link>
+        ) : myGrades.grades.length === 0 ? (
+          <Empty>Zatím žádné známky</Empty>
+        ) : (
+          <ul className="-mx-1.5">
+            {myGrades.grades.map((g) => {
+              const subject = myGrades.subjects.find(
+                (s) => s.subject_id === g.subject_id,
+              );
+              return (
+                <li key={g.id}>
+                  <Link
+                    href="/znamky"
+                    className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 hover:bg-bg"
+                  >
+                    <GradeChip
+                      mark={g.mark_text}
+                      weight={g.weight}
+                      isNew={!g.seen}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">
+                        {subject?.name || subject?.abbr}
+                      </span>
+                      <span className="block truncate text-sm text-muted">
+                        {g.caption || g.theme || "—"}
+                      </span>
+                    </span>
+                    {g.mark_date && (
+                      <span className="text-sm text-muted">
+                        {formatDate(g.mark_date, "d. M.")}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </DashCard>

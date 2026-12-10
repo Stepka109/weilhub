@@ -497,3 +497,17 @@ li:has([data-completing]) { animation: wh-completing 3s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
   li:has([data-completing]) { animation: none; opacity: .6; }
 }
+
+/* Známky ve tmavém režimu: tlumené barevné plochy */
+:root[data-theme="dark"] .grade-chip.dark-grade-1 { background: #173a2a; color: #8ce8b6; }
+:root[data-theme="dark"] .grade-chip.dark-grade-2 { background: #26361a; color: #bde681; }
+:root[data-theme="dark"] .grade-chip.dark-grade-3 { background: #3a3117; color: #f1d073; }
+:root[data-theme="dark"] .grade-chip.dark-grade-4 { background: #3d2817; color: #ffb784; }
+:root[data-theme="dark"] .grade-chip.dark-grade-5 { background: #3f1c25; color: #ff9fb2; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .grade-chip.dark-grade-1 { background: #173a2a; color: #8ce8b6; }
+  :root:not([data-theme="light"]) .grade-chip.dark-grade-2 { background: #26361a; color: #bde681; }
+  :root:not([data-theme="light"]) .grade-chip.dark-grade-3 { background: #3a3117; color: #f1d073; }
+  :root:not([data-theme="light"]) .grade-chip.dark-grade-4 { background: #3d2817; color: #ffb784; }
+  :root:not([data-theme="light"]) .grade-chip.dark-grade-5 { background: #3f1c25; color: #ff9fb2; }
+}
