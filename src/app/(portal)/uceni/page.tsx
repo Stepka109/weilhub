@@ -3,16 +3,22 @@ import { FolderOpen, Timer } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { requireUser } from "@/lib/auth";
-import { getMyStudySessions } from "@/lib/data/study";
+import { getMyStudySessions, getStudyLeaderboard } from "@/lib/data/study";
+import { StudyLeaderboard } from "@/components/study/leaderboard";
 import { getSubjects } from "@/lib/data/portal";
-import { formatDate } from "@/lib/dates";
+import { formatDate, schoolWeek, todayIso } from "@/lib/dates";
 import { formatClock, formatStudy, summarizeStudy } from "@/lib/study";
 
 export const metadata = { title: "Učení" };
 
 export default async function StudyPage() {
-  await requireUser();
-  const [sessions, subjects] = await Promise.all([getMyStudySessions(), getSubjects()]);
+  const user = await requireUser();
+  const week = schoolWeek(todayIso())[0];
+  const [sessions, subjects, board] = await Promise.all([
+    getMyStudySessions(),
+    getSubjects(),
+    getStudyLeaderboard(user.id, week),
+  ]);
   const s = summarizeStudy(sessions);
   const name = (id: string | null) => (id ? (subjects.find((x) => x.id === id)?.name ?? "Předmět") : "Bez předmětu");
   const maxDay = Math.max(...s.lastDays.map((d) => d.ms), 1);
@@ -20,7 +26,7 @@ export default async function StudyPage() {
 
   return (
     <>
-      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Vidíš ho jen ty." />
+      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Ostatní ho uvidí, jen když se zapojíš do žebříčku." />
 
       {sessions.length === 0 ? (
         <Card>
@@ -99,6 +105,9 @@ export default async function StudyPage() {
           )}
         </>
       )}
+      <div className="mt-8">
+        <StudyLeaderboard {...board} userId={user.id} week={week} />
+      </div>
     </>
   );
 }

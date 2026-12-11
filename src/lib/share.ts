@@ -9,7 +9,7 @@ import { SHARE_COOKIE, shareConfig, shareTokenValid } from "@/lib/share-cookie";
 export const SHARE_READONLY = "Tohle je jen ukázka – nic se tu nedá měnit.";
 
 /** Jen čtecí funkce databáze. */
-const READ_RPCS = new Set(["poll_results", "search_content"]);
+const READ_RPCS = new Set(["poll_results", "search_content", "study_leaderboard"]);
 const ERR = { message: SHARE_READONLY, code: "share_readonly" };
 
 /** Platí sdílený odkaz pro tento požadavek? */

@@ -785,4 +785,46 @@ describe("známky", () => {
     await asAnon(db);
     await expect(db.query("select * from public.study_sessions")).rejects.toThrow();
   });
+
+  it("žebříček: jen přihlášení, odznak za uplynulý týden udělí databáze", async () => {
+    await asSuperuser(db);
+    await db.query("delete from public.study_sessions");
+    await db.query("alter table public.study_sessions disable trigger study_sessions_times");
+    const week = "date_trunc('week', now() at time zone 'Europe/Prague')::date";
+    // Tento týden 40 min, minulý týden 1 h
+    await db.query(
+      `insert into public.study_sessions (user_id, started_at, last_seen_at) values
+        ($1, (${week} + 1)::timestamp at time zone 'Europe/Prague', (${week} + 1)::timestamp at time zone 'Europe/Prague' + interval '40 minutes'),
+        ($1, (${week} - 5)::timestamp at time zone 'Europe/Prague', (${week} - 5)::timestamp at time zone 'Europe/Prague' + interval '1 hour')`,
+      [studentId],
+    );
+    await db.query("alter table public.study_sessions enable trigger study_sessions_times");
+    const board = () =>
+      db.query<{ user_id: string; ms: string }>(`select user_id, ms from public.study_leaderboard(${week})`).then((r) => r.rows);
+
+    // Nepřihlášený v žebříčku není
+    await asUser(db, editorId);
+    expect(await board()).toEqual([]);
+
+    await asUser(db, studentId);
+    await expect(db.query("insert into public.study_leaderboard_members (user_id) values ($1)", [adminId])).rejects.toThrow();
+    await db.query("insert into public.study_leaderboard_members (user_id) values ($1)", [studentId]);
+    await expect(db.query("insert into public.study_awards (week_start, user_id, ms) values (current_date, $1, 1)", [studentId])).rejects.toThrow();
+
+    await asUser(db, editorId);
+    expect((await board()).map((r) => ({ ...r, ms: Number(r.ms) }))).toEqual([{ user_id: studentId, ms: 40 * 60_000 }]);
+    // Přihlášený až tento týden → za minulý týden odznak nedostane
+    await db.query("select public.study_finalize_awards()");
+    expect(await count("select 1 from public.study_awards")).toBe(0);
+
+    await asSuperuser(db);
+    await db.query("update public.study_leaderboard_members set joined_at = now() - interval '30 days'");
+    await asUser(db, editorId);
+    await db.query("select public.study_finalize_awards()");
+    const awards = await db.query<{ user_id: string; ms: string }>("select user_id, ms from public.study_awards");
+    expect(awards.rows.map((r) => ({ ...r, ms: Number(r.ms) }))).toEqual([{ user_id: studentId, ms: 3600_000 }]);
+
+    await asAnon(db);
+    await expect(db.query(`select * from public.study_leaderboard(${week})`)).rejects.toThrow();
+  });
 });
