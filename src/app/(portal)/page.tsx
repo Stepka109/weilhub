@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Megaphone,
   Pin,
+  Timer,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,8 @@ import {
 } from "@/lib/dashboard";
 import { vocative } from "@/lib/vocative";
 import { GradeChip } from "@/components/grades/grade-chip";
-import { getGradesLink, getMyGrades } from "@/lib/data/grades";
+import { getGradesLink, getMyGrades, getMyStudySessions } from "@/lib/data/grades";
+import { formatStudy, summarizeStudy } from "@/lib/study";
 import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 
@@ -84,6 +86,7 @@ export default async function DashboardPage() {
     polls,
     canteen,
     gradesLink,
+    studySessions,
   ] = await Promise.all([
     // Nesplněné úkoly včetně těch po termínu (za poslední 2 týdny)
     getAssignments(user.id, {
@@ -106,7 +109,9 @@ export default async function DashboardPage() {
     // Jídelníček ze Strava.cz (při výpadku se karta nezobrazí)
     getCanteenMenu(),
     gradesOn ? getGradesLink(user.id) : Promise.resolve(null),
+    getMyStudySessions().catch(() => []),
   ]);
+  const study = summarizeStudy(studySessions);
   // Známky: obnoví se po odeslání stránky (vlastní + pár dalších kvůli upozorněním)
   if (gradesOn) scheduleGradesSync(gradesLink?.active ? user.id : null);
   const myGrades = gradesLink?.active ? await getMyGrades(5) : null;
@@ -206,6 +211,21 @@ export default async function DashboardPage() {
             ))}
           </ul>
         )}
+      </DashCard>
+    ),
+    study: (
+      <DashCard title="Čas učení" href="/uceni" icon={Timer}>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-bg/70 px-3 py-2.5">
+            <p className="text-xs text-muted">Dnes</p>
+            <p className="font-display text-xl font-bold text-ink tabular-nums">{formatStudy(study.todayMs)}</p>
+          </div>
+          <div className="rounded-xl bg-bg/70 px-3 py-2.5">
+            <p className="text-xs text-muted">Tento týden</p>
+            <p className="font-display text-xl font-bold text-ink tabular-nums">{formatStudy(study.weekMs)}</p>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-muted">Měří se samo v Materiálech.</p>
       </DashCard>
     ),
     grades: !gradesOn ? null : (

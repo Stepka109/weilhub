@@ -754,4 +754,35 @@ describe("známky", () => {
     await asAnon(db);
     await expect(db.query("select * from public.absence_snapshots")).rejects.toThrow();
   });
+
+  it("čas učení: jen vlastní, časy určuje databáze, nenavazující záznam se neprodlouží", async () => {
+    await asUser(db, studentId);
+    const ins = await db.query<{ id: string }>(
+      "insert into public.study_sessions (user_id, started_at, last_seen_at) values ($1, now() - interval '5 hours', now() + interval '5 hours') returning id",
+      [studentId],
+    );
+    const id = ins.rows[0].id;
+    const fresh = await db.query<{ ms: number }>("select extract(epoch from last_seen_at - started_at) as ms from public.study_sessions where id = $1", [id]);
+    expect(Number(fresh.rows[0].ms)).toBe(0);
+    await expect(db.query("insert into public.study_sessions (user_id) values ($1)", [adminId])).rejects.toThrow();
+    await db.query("update public.study_sessions set user_id = $1 where id = $2", [adminId, id]);
+    expect(await count("select 1 from public.study_sessions")).toBe(1);
+
+    // Starý záznam (poslední „jsem tu“ před hodinou) už prodloužit nejde
+    await asSuperuser(db);
+    await db.query("alter table public.study_sessions disable trigger study_sessions_times");
+    await db.query("update public.study_sessions set started_at = now() - interval '2 hours', last_seen_at = now() - interval '1 hour' where id = $1", [id]);
+    await db.query("alter table public.study_sessions enable trigger study_sessions_times");
+    await asUser(db, studentId);
+    await db.query("update public.study_sessions set last_seen_at = now() where id = $1", [id]);
+    const stale = await db.query<{ ok: boolean }>("select last_seen_at < now() - interval '50 minutes' as ok from public.study_sessions where id = $1", [id]);
+    expect(stale.rows[0].ok).toBe(true);
+
+    for (const other of [adminId, editorId]) {
+      await asUser(db, other);
+      expect(await count("select 1 from public.study_sessions")).toBe(0);
+    }
+    await asAnon(db);
+    await expect(db.query("select * from public.study_sessions")).rejects.toThrow();
+  });
 });

@@ -75,3 +75,14 @@ export async function getMyAbsence(): Promise<{ data: import("@/lib/absence").Ab
   const { data } = await supabase.from("absence_snapshots").select("data, updated_at").maybeSingle();
   return data?.data && Object.keys(data.data).length ? (data as { data: import("@/lib/absence").AbsenceSnapshot; updated_at: string }) : null;
 }
+
+/** Vlastní záznamy času učení (RLS vydá jen vlastní). */
+export async function getMyStudySessions(): Promise<import("@/lib/study").StudySession[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("study_sessions")
+    .select("id, subject_id, started_at, last_seen_at")
+    .order("started_at", { ascending: false })
+    .limit(5000);
+  return (data ?? []) as import("@/lib/study").StudySession[];
+}

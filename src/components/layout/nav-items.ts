@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarRange,
   CalendarX2,
+  Timer,
   ClipboardCheck,
   Crown,
   FileCheck,
@@ -43,6 +44,7 @@ export const PORTAL_NAV: NavItem[] = [
   { href: "/jidelna", label: "Jídelna", icon: UtensilsCrossed, anim: "wiggle", prefix: true },
   { href: "/znamky", label: "Známky", icon: GraduationCap, anim: "pop", prefix: true },
   { href: "/absence", label: "Absence", icon: CalendarX2, anim: "wiggle", prefix: true },
+  { href: "/uceni", label: "Učení", icon: Timer, anim: "pop", prefix: true },
 ];
 
 export const MOBILE_PRIMARY = ["/", "/testy", "/ukoly", "/rozvrh"];
