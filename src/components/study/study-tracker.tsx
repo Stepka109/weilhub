@@ -13,7 +13,7 @@ const STORE_KEY = "wh-study-session";
 
 /**
  * Měří čas učení v sekci Materiály: jen když je stránka vidět a člověk je
- * aktivní. Server dostává každých 30 s „jsem tu“; ukazuje se odznak se stopkami.
+ * aktivní. Server dostává každých 15 s „jsem tu“ (a při odchodu); ukazuje se odznak se stopkami.
  */
 export function StudyTracker({ subjectId, todayMs }: { subjectId: string | null; todayMs: number }) {
   // Dnešní čas ze serveru + to, co přibude tady (neresetuje se při odchodu)
@@ -22,34 +22,50 @@ export function StudyTracker({ subjectId, todayMs }: { subjectId: string | null;
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
+    const day = new Date().toDateString();
+    // Server může být o pár sekund pozadu – stopky nikdy necouvnou
+    let base = todayMs;
     // Navázat na záznam z předchozí stránky (stejný předmět, do 90 s navazuje server)
     let session: string | null = null;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "null") as { id: string; subjectId: string | null } | null;
+      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "null") as {
+        id: string;
+        subjectId: string | null;
+        day?: string;
+        total?: number;
+      } | null;
+      if (saved?.day === day && typeof saved.total === "number") base = Math.max(base, saved.total);
       if (saved && saved.subjectId === subjectId) session = saved.id;
     } catch {
       /* nic uloženého */
     }
+    let total = base;
+    const remember = () => {
+      try {
+        sessionStorage.setItem(STORE_KEY, JSON.stringify({ id: session, subjectId, day, total }));
+      } catch {
+        /* soukromý režim */
+      }
+    };
+
     let lastInput = Date.now();
     let lastTick = Date.now();
     let busy = false;
     let stopped = false;
 
-    const isActive = () => document.visibilityState === "visible" && Date.now() - lastInput < IDLE_MS;
-    const ping = async () => {
-      if (busy || stopped || !isActive()) return;
+    const recent = () => Date.now() - lastInput < IDLE_MS;
+    const isActive = () => document.visibilityState === "visible" && recent();
+    /** final = při odchodu/skrytí stránky: uložit i poslední sekundy */
+    const ping = async (final = false) => {
+      if (stopped && !final) return;
+      if (final ? !recent() || (busy && !session) : busy || !isActive()) return;
       busy = true;
       try {
         const res = await studyPing(session, subjectId);
         if (res.ok && res.data) {
           session = res.data.id;
-          try {
-            sessionStorage.setItem(STORE_KEY, JSON.stringify({ id: session, subjectId }));
-          } catch {
-            /* soukromý režim */
-          }
-        }
-        else if (!res.ok) {
+          remember();
+        } else if (!res.ok) {
           stopped = true;
           setFailed(true);
         }
@@ -66,28 +82,39 @@ export function StudyTracker({ subjectId, todayMs }: { subjectId: string | null;
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") onInput();
+      else void ping(true);
     };
+    const onHide = () => void ping(true);
 
     void ping();
-    const pingTimer = window.setInterval(ping, PING_MS);
+    const pingTimer = window.setInterval(() => void ping(), PING_MS);
+    // Měří se podle skutečného času (Date.now), obnovuje se 4× za sekundu
     const tick = window.setInterval(() => {
       const now = Date.now();
       const on = isActive() && !stopped;
-      if (on) setElapsed((e) => e + (now - lastTick));
+      if (on) {
+        total += now - lastTick;
+        remember();
+      }
+      setElapsed(total);
       setActive(on);
       lastTick = now;
-    }, 1000);
+    }, 250);
     const events = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart", "wheel"] as const;
     for (const e of events) window.addEventListener(e, onInput, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pagehide", onHide);
     return () => {
+      // Odchod jinam v aplikaci: uložit čas až do teď
+      void ping(true);
       stopped = true;
       window.clearInterval(pingTimer);
       window.clearInterval(tick);
       for (const e of events) window.removeEventListener(e, onInput);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pagehide", onHide);
     };
-  }, [subjectId]);
+  }, [subjectId, todayMs]);
 
   if (failed) return null;
   return (
