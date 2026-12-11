@@ -1,3 +1,4 @@
+import { StudyTracker } from "@/components/study/study-tracker";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Download, ExternalLink, FileDown, FolderOpen, PenLine, UserRound } from "lucide-react";
@@ -53,6 +54,7 @@ export default async function MaterialDetailPage({ params }: PageProps<"/materia
 
   return (
     <>
+      <StudyTracker subjectId={material.subject_id} />
       <PageHeader
         back={{ href: `/predmety/${material.subject.slug}`, label: material.subject.name }}
         title={material.title}
