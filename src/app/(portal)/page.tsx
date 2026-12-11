@@ -62,7 +62,8 @@ import {
 } from "@/lib/dashboard";
 import { vocative } from "@/lib/vocative";
 import { GradeChip } from "@/components/grades/grade-chip";
-import { getGradesLink, getMyGrades, getMyStudySessions } from "@/lib/data/grades";
+import { getGradesLink, getMyGrades } from "@/lib/data/grades";
+import { getMyStudySessions } from "@/lib/data/study";
 import { formatStudy, summarizeStudy } from "@/lib/study";
 import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";

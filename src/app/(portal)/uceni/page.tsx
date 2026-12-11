@@ -3,7 +3,7 @@ import { FolderOpen, Timer } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { requireUser } from "@/lib/auth";
-import { getMyStudySessions } from "@/lib/data/grades";
+import { getMyStudySessions } from "@/lib/data/study";
 import { getSubjects } from "@/lib/data/portal";
 import { formatDate } from "@/lib/dates";
 import { formatStudy, summarizeStudy } from "@/lib/study";
