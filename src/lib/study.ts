@@ -13,7 +13,7 @@ export interface StudySession {
 
 /** Stejné hodnoty jako v databázi: záznam se prodlužuje, jen když navazuje, nejvýš 12 h. */
 export const MAX_SESSION_MS = 12 * 3600_000;
-export const PING_MS = 30_000;
+export const PING_MS = 15_000;
 export const GAP_MS = 90_000;
 
 export function sessionMs(s: Pick<StudySession, "started_at" | "last_seen_at">): number {
