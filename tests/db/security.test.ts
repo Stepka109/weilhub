@@ -786,7 +786,7 @@ describe("známky", () => {
     await expect(db.query("select * from public.study_sessions")).rejects.toThrow();
   });
 
-  it("žebříček: všichni, čas vidí jen majitel, odznak za uplynulý týden udělí databáze", async () => {
+  it("žebříček: všichni s časem, odznak za uplynulý týden udělí databáze", async () => {
     await asSuperuser(db);
     await db.query("delete from public.study_sessions");
     await db.query("alter table public.study_sessions disable trigger study_sessions_times");
@@ -804,9 +804,9 @@ describe("známky", () => {
         .query<{ user_id: string; rank: number; ms: string | null }>(`select user_id, rank, ms from public.study_leaderboard(${week})`)
         .then((r) => r.rows.map((x) => ({ ...x, ms: x.ms === null ? null : Number(x.ms) })));
 
-    // Ostatní vidí pořadí, ale ne čas
+    // Ostatní vidí pořadí i čas
     await asUser(db, editorId);
-    expect(await board()).toEqual([{ user_id: studentId, rank: 1, ms: null }]);
+    expect(await board()).toEqual([{ user_id: studentId, rank: 1, ms: 40 * 60_000 }]);
     await asUser(db, studentId);
     expect(await board()).toEqual([{ user_id: studentId, rank: 1, ms: 40 * 60_000 }]);
     await expect(db.query("insert into public.study_awards (week_start, user_id) values (current_date, $1)", [studentId])).rejects.toThrow();

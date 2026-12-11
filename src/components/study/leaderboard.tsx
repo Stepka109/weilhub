@@ -61,9 +61,8 @@ export function StudyLeaderboard({
             {me
               ? me.rank === 1
                 ? "Teď vedeš, drž to!"
-                : `Teď jsi ${me.rank}. z ${rows.length}.`
+                : `Teď jsi ${me.rank}. z ${rows.length} – na první místo ti chybí ${formatStudy(rows[0].ms - me.ms)}.`
               : "Zatím tento týden nemáš žádný čas – otevři Materiály."}
-            {" Časy ostatních nikdo nevidí, jen pořadí."}
             {lastWinner && ` Minulý týden vyhrál(a) ${lastWinner}.`}
           </p>
         </div>
@@ -97,9 +96,7 @@ export function StudyLeaderboard({
                 </span>
                 <TrophyBadge count={wins.get(r.user_id) ?? 0} />
               </span>
-              {r.ms !== null && (
-                <span className="shrink-0 font-display font-bold text-ink tabular-nums">{formatStudy(r.ms)}</span>
-              )}
+              <span className="shrink-0 font-display font-bold text-ink tabular-nums">{formatStudy(r.ms)}</span>
             </li>
           ))}
         </ol>
