@@ -39,3 +39,4 @@ export async function studyPing(sessionId: string | null, subjectId: string | nu
   if (error || !data) return { ok: false, error: "Čas učení se nepodařilo uložit." };
   return { ok: true, data: { id: data.id as string } };
 }
+

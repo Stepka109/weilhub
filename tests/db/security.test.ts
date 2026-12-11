@@ -741,4 +741,38 @@ describe("čas učení", () => {
     await asAnon(db);
     await expect(db.query("select * from public.study_sessions")).rejects.toThrow();
   });
+
+  it("žebříček: všichni, čas vidí jen majitel, odznak za uplynulý týden udělí databáze", async () => {
+    await asSuperuser(db);
+    await db.query("delete from public.study_sessions");
+    await db.query("alter table public.study_sessions disable trigger study_sessions_times");
+    const week = "date_trunc('week', now() at time zone 'Europe/Prague')::date";
+    // Tento týden 40 min, minulý týden 1 h
+    await db.query(
+      `insert into public.study_sessions (user_id, started_at, last_seen_at) values
+        ($1, (${week} + 1)::timestamp at time zone 'Europe/Prague', (${week} + 1)::timestamp at time zone 'Europe/Prague' + interval '40 minutes'),
+        ($1, (${week} - 5)::timestamp at time zone 'Europe/Prague', (${week} - 5)::timestamp at time zone 'Europe/Prague' + interval '1 hour')`,
+      [studentId],
+    );
+    await db.query("alter table public.study_sessions enable trigger study_sessions_times");
+    const board = () =>
+      db
+        .query<{ user_id: string; rank: number; ms: string | null }>(`select user_id, rank, ms from public.study_leaderboard(${week})`)
+        .then((r) => r.rows.map((x) => ({ ...x, ms: x.ms === null ? null : Number(x.ms) })));
+
+    // Ostatní vidí pořadí, ale ne čas
+    await asUser(db, editorId);
+    expect(await board()).toEqual([{ user_id: studentId, rank: 1, ms: null }]);
+    await asUser(db, studentId);
+    expect(await board()).toEqual([{ user_id: studentId, rank: 1, ms: 40 * 60_000 }]);
+    await expect(db.query("insert into public.study_awards (week_start, user_id) values (current_date, $1)", [studentId])).rejects.toThrow();
+
+    await asUser(db, editorId);
+    await db.query("select public.study_finalize_awards()");
+    const awards = await db.query<{ user_id: string }>("select user_id from public.study_awards");
+    expect(awards.rows).toEqual([{ user_id: studentId }]);
+
+    await asAnon(db);
+    await expect(db.query(`select * from public.study_leaderboard(${week})`)).rejects.toThrow();
+  });
 });

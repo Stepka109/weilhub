@@ -1,4 +1,5 @@
-import { CalendarDays, Crown, Mail, ShieldCheck } from "lucide-react";
+import { CalendarDays, Crown, Mail, ShieldCheck, Trophy } from "lucide-react";
+import { getStudyAwards } from "@/lib/data/study";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/misc";
@@ -15,6 +16,7 @@ const ROLE = { admin: "Administrátor", editor: "Editor", student: "Student" } a
 export default async function ProfilePage() {
   const user = await requireUser();
   const p = user.profile;
+  const awards = await getStudyAwards(p.id).catch(() => []);
 
   return (
     <>
@@ -29,6 +31,15 @@ export default async function ProfilePage() {
           {p.supporter_since && (
             <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-yellow px-3 py-1 text-sm font-semibold text-yellow-ink">
               <Crown className="size-4" fill="currentColor" aria-hidden /> Podporovatel WeilHubu od {formatDate(p.supporter_since)}
+            </p>
+          )}
+          {awards.length > 0 && (
+            <p
+              className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-yellow px-3 py-1 text-sm font-semibold text-yellow-ink"
+              title={awards.map((a) => `týden od ${formatDate(a.week_start)}`).join(", ")}
+            >
+              <Trophy className="size-4" fill="currentColor" aria-hidden /> Nejpilnější týdne
+              {awards.length > 1 && <span className="tabular-nums"> · {awards.length}×</span>}
             </p>
           )}
           <dl className="mt-6 space-y-3 text-left text-sm">
