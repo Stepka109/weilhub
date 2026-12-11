@@ -5,6 +5,7 @@ import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { requireUser } from "@/lib/auth";
 import { getMyStudySessions, getStudyLeaderboard } from "@/lib/data/study";
 import { StudyLeaderboard } from "@/components/study/leaderboard";
+import { AutoRefresh } from "@/components/study/auto-refresh";
 import { getSubjects } from "@/lib/data/portal";
 import { formatDate, schoolWeek, todayIso } from "@/lib/dates";
 import { formatClock, formatStudy, summarizeStudy } from "@/lib/study";
@@ -26,6 +27,7 @@ export default async function StudyPage() {
 
   return (
     <>
+      <AutoRefresh />
       <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Týdenní čas vidí třída v žebříčku." />
 
       {sessions.length === 0 ? (
