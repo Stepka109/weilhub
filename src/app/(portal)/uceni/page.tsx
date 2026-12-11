@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getMyStudySessions } from "@/lib/data/study";
 import { getSubjects } from "@/lib/data/portal";
 import { formatDate } from "@/lib/dates";
-import { formatStudy, summarizeStudy } from "@/lib/study";
+import { formatClock, formatStudy, summarizeStudy } from "@/lib/study";
 
 export const metadata = { title: "Učení" };
 
@@ -44,7 +44,7 @@ export default async function StudyPage() {
           <div className="mb-8 grid grid-cols-3 gap-3">
             <div className="rounded-card bg-ink p-4 text-on-primary">
               <p className="text-sm opacity-80">Dnes</p>
-              <p className="mt-1 font-display text-2xl font-bold tabular-nums sm:text-3xl">{formatStudy(s.todayMs)}</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums sm:text-3xl">{formatClock(s.todayMs)}</p>
             </div>
             <div className="rounded-card border border-line bg-card p-4">
               <p className="text-sm text-muted">Tento týden</p>

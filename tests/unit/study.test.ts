@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, formatStudy, sessionMs, summarizeStudy } from "@/lib/study";
+import { formatClock, formatStudy, sessionMs, summarizeStudy, todayStudyMs } from "@/lib/study";
 
 const now = Date.parse("2026-12-10T15:00:00Z"); // čtvrtek 16:00 v Praze
 
@@ -25,6 +25,7 @@ describe("stopky učení", () => {
     expect(s.lastDays).toHaveLength(7);
     expect(s.lastDays.at(-1)).toEqual({ date: "2026-12-10", ms: 89.5 * 60_000 });
     expect(s.lastDays[0].date).toBe("2026-12-04");
+    expect(todayStudyMs([{ id: "1", subject_id: null, started_at: "2026-12-10T13:00:00Z", last_seen_at: "2026-12-10T13:00:09Z" }], now)).toBe(9000);
   });
 
   it("jeden záznam nejvýš 12 hodin", () => {
@@ -36,7 +37,7 @@ describe("stopky učení", () => {
     expect(formatStudy(25 * 60_000)).toBe("25 min");
     expect(formatStudy(85 * 60_000)).toBe("1 h 25 min");
     expect(formatStudy(120 * 60_000)).toBe("2 h");
-    expect(formatClock(65_000)).toBe("01:05");
+    expect(formatClock(65_000)).toBe("0:01:05");
     expect(formatClock(3_909_000)).toBe("1:05:09");
   });
 });

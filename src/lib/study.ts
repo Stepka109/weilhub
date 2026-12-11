@@ -74,11 +74,15 @@ export function formatStudy(ms: number): string {
   return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
 }
 
-/** Stopky „1:05:09“ / „05:09“ */
+/** Stopky na sekundy „0:05:09“ */
 export function formatClock(ms: number): string {
   const sec = Math.floor(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
-  const h = Math.floor(sec / 3600);
-  const rest = `${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
-  return h ? `${h}:${rest}` : rest;
+  return `${Math.floor(sec / 3600)}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+}
+
+/** Dnešní čas učení (pro odznak stopek). */
+export function todayStudyMs(sessions: StudySession[], now: number = Date.now()): number {
+  const today = todayIso(new Date(now));
+  return sessions.filter((s) => todayIso(new Date(s.started_at)) === today).reduce((a, s) => a + sessionMs(s), 0);
 }

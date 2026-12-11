@@ -16,7 +16,7 @@ import { getFavoriteIds, getMaterial, getMaterials } from "@/lib/data/portal";
 import { formatDate, formatTimestampDate } from "@/lib/dates";
 import { fileTypeOf } from "@/lib/files";
 import { formatBytes } from "@/lib/utils";
-import { StudyTracker } from "@/components/study/study-tracker";
+import { StudyBadge } from "@/components/study/study-badge";
 
 export async function generateMetadata({ params }: PageProps<"/materialy/[id]">) {
   const { id } = await params;
@@ -54,7 +54,7 @@ export default async function MaterialDetailPage({ params }: PageProps<"/materia
 
   return (
     <>
-      <StudyTracker subjectId={material.subject_id} />
+      <StudyBadge subjectId={material.subject_id} />
       <PageHeader
         back={{ href: `/predmety/${material.subject.slug}`, label: material.subject.name }}
         title={material.title}

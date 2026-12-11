@@ -9,18 +9,27 @@ import { cn } from "@/lib/utils";
 
 /** Po této době bez pohybu, psaní nebo posouvání se měření zastaví. */
 const IDLE_MS = 10 * 60_000;
+const STORE_KEY = "wh-study-session";
 
 /**
  * Měří čas učení v sekci Materiály: jen když je stránka vidět a člověk je
  * aktivní. Server dostává každých 30 s „jsem tu“; ukazuje se odznak se stopkami.
  */
-export function StudyTracker({ subjectId }: { subjectId: string | null }) {
-  const [elapsed, setElapsed] = React.useState(0);
+export function StudyTracker({ subjectId, todayMs }: { subjectId: string | null; todayMs: number }) {
+  // Dnešní čas ze serveru + to, co přibude tady (neresetuje se při odchodu)
+  const [elapsed, setElapsed] = React.useState(todayMs);
   const [active, setActive] = React.useState(true);
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
+    // Navázat na záznam z předchozí stránky (stejný předmět, do 90 s navazuje server)
     let session: string | null = null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "null") as { id: string; subjectId: string | null } | null;
+      if (saved && saved.subjectId === subjectId) session = saved.id;
+    } catch {
+      /* nic uloženého */
+    }
     let lastInput = Date.now();
     let lastTick = Date.now();
     let busy = false;
@@ -32,7 +41,14 @@ export function StudyTracker({ subjectId }: { subjectId: string | null }) {
       busy = true;
       try {
         const res = await studyPing(session, subjectId);
-        if (res.ok && res.data) session = res.data.id;
+        if (res.ok && res.data) {
+          session = res.data.id;
+          try {
+            sessionStorage.setItem(STORE_KEY, JSON.stringify({ id: session, subjectId }));
+          } catch {
+            /* soukromý režim */
+          }
+        }
         else if (!res.ok) {
           stopped = true;
           setFailed(true);
@@ -87,7 +103,7 @@ export function StudyTracker({ subjectId }: { subjectId: string | null }) {
         {active && <span className="absolute -top-0.5 -right-0.5 size-2 animate-pulse rounded-full bg-accent" aria-hidden />}
       </span>
       <span className="tabular-nums">{formatClock(elapsed)}</span>
-      <span className="text-xs font-medium text-muted">{active ? "učíš se" : "pozastaveno"}</span>
+      <span className="text-xs font-medium text-muted">{active ? "dnes" : "pozastaveno"}</span>
     </Link>
   );
 }
