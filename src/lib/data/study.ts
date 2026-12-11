@@ -35,11 +35,10 @@ export interface LeaderboardRow {
   display_name: string;
   avatar_path: string | null;
   rank: number;
-  /** Čas jen u mě, u ostatních null */
-  ms: number | null;
+  ms: number;
 }
 
-/** Žebříček týdne (všichni, čas jen vlastní) a odznaky třídy. */
+/** Žebříček týdne (všichni s časem) a odznaky třídy. */
 export async function getStudyLeaderboard(week: string) {
   const supabase = await createClient();
   // Udělit odznaky za uplynulé týdny (bez chyby, když to nejde – např. ukázka)
@@ -52,7 +51,7 @@ export async function getStudyLeaderboard(week: string) {
     supabase.from("study_awards").select("week_start, user_id, profile:profiles(display_name)").order("week_start", { ascending: false }).limit(200),
   ]);
   return {
-    rows: ((rows.data ?? []) as LeaderboardRow[]).map((r) => ({ ...r, ms: r.ms === null ? null : Number(r.ms) })),
+    rows: ((rows.data ?? []) as LeaderboardRow[]).map((r) => ({ ...r, ms: Number(r.ms) })),
     awards: (awards.data ?? []) as unknown as StudyAward[],
   };
 }

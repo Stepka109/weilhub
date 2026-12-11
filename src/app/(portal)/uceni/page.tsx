@@ -26,7 +26,7 @@ export default async function StudyPage() {
 
   return (
     <>
-      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Vidíš ho jen ty, ostatní jen tvé pořadí v žebříčku." />
+      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Týdenní čas vidí třída v žebříčku." />
 
       {sessions.length === 0 ? (
         <Card>
