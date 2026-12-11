@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { StudyTracker } from "@/components/study/study-tracker";
+import { StudyBadge } from "@/components/study/study-badge";
 import { FolderOpen, Heart } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader, PillTabs } from "@/components/ui/misc";
@@ -33,7 +33,7 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/materi
 
   return (
     <>
-      <StudyTracker subjectId={subject?.id ?? null} />
+      <StudyBadge subjectId={subject?.id ?? null} />
       <PageHeader title="Studijní materiály" description="Zápisy z hodin, prezentace, pracovní listy a další dokumenty." />
       <PillTabs
         label="Zobrazení"
