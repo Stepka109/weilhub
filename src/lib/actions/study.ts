@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getActionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -41,17 +40,3 @@ export async function studyPing(sessionId: string | null, subjectId: string | nu
   return { ok: true, data: { id: data.id as string } };
 }
 
-/** Přihlášení / odhlášení ze žebříčku učení. */
-export async function setLeaderboardJoined(joined: boolean): Promise<ActionResult> {
-  const auth = await getActionUser();
-  if ("error" in auth) return { ok: false, error: auth.error };
-  const supabase = await createClient();
-  const { error } = joined
-    ? await supabase
-        .from("study_leaderboard_members")
-        .upsert({ user_id: auth.user.id }, { onConflict: "user_id", ignoreDuplicates: true })
-    : await supabase.from("study_leaderboard_members").delete().eq("user_id", auth.user.id);
-  if (error) return { ok: false, error: "Nepodařilo se to uložit." };
-  revalidatePath("/uceni");
-  return { ok: true, message: joined ? "Jsi v žebříčku." : "Už nejsi v žebříčku." };
-}

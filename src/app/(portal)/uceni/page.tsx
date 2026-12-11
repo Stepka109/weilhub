@@ -17,7 +17,7 @@ export default async function StudyPage() {
   const [sessions, subjects, board] = await Promise.all([
     getMyStudySessions(),
     getSubjects(),
-    getStudyLeaderboard(user.id, week),
+    getStudyLeaderboard(week),
   ]);
   const s = summarizeStudy(sessions);
   const name = (id: string | null) => (id ? (subjects.find((x) => x.id === id)?.name ?? "Předmět") : "Bez předmětu");
@@ -26,7 +26,7 @@ export default async function StudyPage() {
 
   return (
     <>
-      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Ostatní ho uvidí, jen když se zapojíš do žebříčku." />
+      <PageHeader title="Učení" description="Čas se měří sám, když máš otevřené Materiály. Vidíš ho jen ty, ostatní jen tvé pořadí v žebříčku." />
 
       {sessions.length === 0 ? (
         <Card>

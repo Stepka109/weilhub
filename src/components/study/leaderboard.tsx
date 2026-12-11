@@ -5,7 +5,6 @@ import { formatDate, shiftDate } from "@/lib/dates";
 import { formatStudy } from "@/lib/study";
 import type { LeaderboardRow, StudyAward } from "@/lib/data/study";
 import { cn } from "@/lib/utils";
-import { LeaderboardJoinButton } from "./leaderboard-controls";
 
 const MEDAL = ["bg-yellow text-yellow-ink", "bg-slate-soft text-slate-ink", "bg-orange text-orange-ink"];
 
@@ -26,13 +25,11 @@ export function TrophyBadge({ count, className }: { count: number; className?: s
 
 export function StudyLeaderboard({
   rows,
-  joined,
   awards,
   userId,
   week,
 }: {
   rows: LeaderboardRow[];
-  joined: boolean;
   awards: StudyAward[];
   userId: string;
   week: string;
@@ -41,8 +38,7 @@ export function StudyLeaderboard({
   for (const a of awards) wins.set(a.user_id, (wins.get(a.user_id) ?? 0) + 1);
   const lastWeek = awards.find((a) => a.week_start === shiftDate(week, -7));
   const lastWinner = lastWeek?.profile?.display_name ?? null;
-  const myIndex = rows.findIndex((r) => r.user_id === userId);
-  const gap = myIndex > 0 ? rows[0].ms - rows[myIndex].ms : 0;
+  const me = rows.find((r) => r.user_id === userId);
 
   return (
     <section aria-labelledby="uceni-zebricek" className="mb-8">
@@ -62,24 +58,22 @@ export function StudyLeaderboard({
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold text-ink">Kdo bude v neděli první, získá odznak Nejpilnější týdne na profil.</p>
           <p className="text-muted">
-            {joined
-              ? myIndex === 0
+            {me
+              ? me.rank === 1
                 ? "Teď vedeš, drž to!"
-                : myIndex > 0
-                  ? `Jsi ${myIndex + 1}. – na první místo ti chybí ${formatStudy(gap)}.`
-                  : "Zatím tento týden nemáš žádný čas – otevři Materiály."
-              : "V žebříčku jsou jen ti, kdo se zapojí. Ostatní vidí tvé jméno a čas za tento týden."}
+                : `Teď jsi ${me.rank}. z ${rows.length}.`
+              : "Zatím tento týden nemáš žádný čas – otevři Materiály."}
+            {" Časy ostatních nikdo nevidí, jen pořadí."}
             {lastWinner && ` Minulý týden vyhrál(a) ${lastWinner}.`}
           </p>
         </div>
-        <LeaderboardJoinButton joined={joined} />
       </Card>
 
       {rows.length === 0 ? (
-        <p className="px-1 text-sm text-muted">Tento týden zatím nikdo ze zapojených nic nenaměřil.</p>
+        <p className="px-1 text-sm text-muted">Tento týden se zatím nikdo neučil.</p>
       ) : (
         <ol className="space-y-2">
-          {rows.map((r, i) => (
+          {rows.map((r) => (
             <li
               key={r.user_id}
               className={cn(
@@ -90,10 +84,10 @@ export function StudyLeaderboard({
               <span
                 className={cn(
                   "grid size-8 shrink-0 place-items-center rounded-full font-display text-sm font-bold tabular-nums",
-                  MEDAL[i] ?? "text-muted",
+                  MEDAL[r.rank - 1] ?? "text-muted",
                 )}
               >
-                {i + 1}
+                {r.rank}
               </span>
               <UserAvatar name={r.display_name} path={r.avatar_path} className="size-9" />
               <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -103,7 +97,9 @@ export function StudyLeaderboard({
                 </span>
                 <TrophyBadge count={wins.get(r.user_id) ?? 0} />
               </span>
-              <span className="shrink-0 font-display font-bold text-ink tabular-nums">{formatStudy(r.ms)}</span>
+              {r.ms !== null && (
+                <span className="shrink-0 font-display font-bold text-ink tabular-nums">{formatStudy(r.ms)}</span>
+              )}
             </li>
           ))}
         </ol>
