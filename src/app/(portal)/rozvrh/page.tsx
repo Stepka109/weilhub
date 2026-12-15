@@ -7,6 +7,8 @@ import { GroupSwitch, WeekNav, groupQuery } from "@/components/timetable/week-na
 import { GroupPicker } from "@/components/portal/group-picker";
 import { isStaffRole, requireUser } from "@/lib/auth";
 import { bakalariConfigured, ensureBakalariWeek, scheduleBakalariSync } from "@/lib/bakalari-sync";
+import { getMyMakeups } from "@/lib/data/makeup";
+import { makeupMarks } from "@/lib/makeup";
 import { bakalariRecentlySynced, getLessonNotes, getPermanentWeek, getTimetableMarks, getTimetableWeek } from "@/lib/data/timetable";
 import { formatDate, schoolWeek, shiftDate, todayIso } from "@/lib/dates";
 import { isSpan, isSplit, parseGroupView, type Cell, type GroupView } from "@/lib/timetable";
@@ -129,11 +131,14 @@ export default async function TimetablePage({ searchParams }: PageProps<"/rozvrh
   /* ------------------------------------------------ týden */
   // Týden mimo automaticky načítané (kalendář) se načte z Bakalářů teď
   await ensureBakalariWeek(monday);
-  const [{ week, hasAnySlots }, marks, notes] = await Promise.all([
+  const [{ week, hasAnySlots }, examMarks, notes, makeups] = await Promise.all([
     getTimetableWeek(monday, { group: view }),
     getTimetableMarks(monday),
     getLessonNotes(monday),
+    getMyMakeups().catch(() => []),
   ]);
+  // D = dopisuješ test (jen vlastní, podle absence z Bakalářů)
+  const marks = [...examMarks, ...makeupMarks(makeups)];
   const changes = week.days.reduce(
     (n, d) => n + d.items.filter((i) => (isSpan(i) ? true : isSplit(i) ? isChange(i.s1) || isChange(i.s2) : isChange(i))).length,
     0,

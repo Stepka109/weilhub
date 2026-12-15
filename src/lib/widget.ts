@@ -5,7 +5,11 @@
  */
 import { WEEKDAYS, formatDate, schoolWeek, shiftDate } from "./dates";
 import {
+  applyVariants,
   buildTimetableWeek,
+  cellCode,
+  cellName,
+  type LessonVariant,
   isSpan,
   isSplit,
   minutes,
@@ -30,6 +34,8 @@ export interface WidgetRaw {
   overrides: Override[];
   dayOverrides: DayOverride[];
   holidays: { id: string; kind: EventKind; title: string; start_date: string; end_date: string }[];
+  /** Varianty hodin (ČJ-L / ČJ-M) */
+  variants?: LessonVariant[];
 }
 
 export interface WidgetLesson {
@@ -79,8 +85,8 @@ function toLesson(cell: Cell, week: TimetableWeek, lessonTo = cell.lesson): Widg
     start: hhmm(start.start_time),
     end: hhmm(end.end_time),
     status: cell.status,
-    code: cell.code,
-    name: cell.name,
+    code: cellCode(cell),
+    name: cellName(cell),
     teacher: cell.teacher,
     room: cell.room,
     detail: detail || cell.teacher,
@@ -101,7 +107,7 @@ export function dayLessons(row: DayRow, week: TimetableWeek): WidgetLesson[] {
 }
 
 function buildWeek(raw: WidgetRaw, monday: string, group: GroupView) {
-  return buildTimetableWeek({
+  const week = buildTimetableWeek({
     monday,
     config: raw.settings,
     periods: raw.periods,
@@ -113,6 +119,7 @@ function buildWeek(raw: WidgetRaw, monday: string, group: GroupView) {
     visibleTo: raw.settings.visibleTo,
     group,
   });
+  return applyVariants(week, raw.variants ?? []);
 }
 
 /**

@@ -50,6 +50,7 @@ export async function GET(request: NextRequest) {
     overrides: data.overrides ?? [],
     dayOverrides: data.day_overrides ?? [],
     holidays: data.holidays ?? [],
+    variants: data.variants ?? [],
   };
 
   // Jídelna: dnes do 14:30, potom další dny (widget ukáže 1–2 dny)

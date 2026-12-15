@@ -240,6 +240,66 @@ export async function deleteLessonNote(id: string): Promise<ActionResult> {
   });
 }
 
+/* ------------------------------------------------ varianta hodiny (ČJ-L / ČJ-M) */
+
+const variantSchema = z.discriminatedUnion("scope", [
+  z.object({
+    scope: z.literal("permanent"),
+    cycle_week: cycleWeek,
+    day_of_week: day,
+    lesson_number: lesson,
+    study_group: studyGroup,
+    subject_code: code,
+    /** none = nerozlišovat */
+    variant: z.enum(["ČJ-L", "ČJ-M", "none"]),
+  }),
+  z.object({
+    scope: z.literal("date"),
+    date,
+    lesson_number: lesson,
+    study_group: studyGroup,
+    subject_code: code,
+    /** inherit = podle stálého rozvrhu (výjimku smazat), none = ten den nerozlišovat */
+    variant: z.enum(["ČJ-L", "ČJ-M", "none", "inherit"]),
+  }),
+]);
+
+/**
+ * Upřesní hodinu češtiny na literaturu, nebo mluvnici – ve stálém rozvrhu
+ * (každý daný týden cyklu), nebo jen pro jeden den. Samostatná tabulka, aby
+ * ji synchronizace s Bakaláři nepřepsala.
+ */
+export async function saveLessonVariant(input: z.input<typeof variantSchema>): Promise<ActionResult> {
+  return withRole("staff", async ({ supabase }) => {
+    const parsed = variantSchema.safeParse(input);
+    if (!parsed.success) return invalid(parsed.error);
+    const d = parsed.data;
+    const del = supabase.from("timetable_variants").delete().eq("lesson_number", d.lesson_number).eq("study_group", d.study_group);
+    const { error: delError } =
+      d.scope === "permanent"
+        ? await del.is("date", null).eq("cycle_week", d.cycle_week).eq("day_of_week", d.day_of_week)
+        : await del.eq("date", d.date);
+    if (delError) return { ok: false, error: dbErrorMessage(delError) };
+
+    const keep = d.scope === "permanent" ? d.variant !== "none" : d.variant !== "inherit";
+    if (keep) {
+      const variant = d.variant === "none" || d.variant === "inherit" ? null : d.variant;
+      const row: Record<string, string | number | null> =
+        d.scope === "permanent"
+          ? { cycle_week: d.cycle_week, day_of_week: d.day_of_week, date: null, lesson_number: d.lesson_number, study_group: d.study_group, subject_code: d.subject_code, variant }
+          : { cycle_week: null, day_of_week: null, date: d.date, lesson_number: d.lesson_number, study_group: d.study_group, subject_code: d.subject_code, variant };
+      const { error } = await supabase.from("timetable_variants").insert(row);
+      if (error) return { ok: false, error: dbErrorMessage(error) };
+    }
+    revalidateAll();
+    const what = d.variant === "none" ? "bez rozlišení" : d.variant === "inherit" ? "podle stálého rozvrhu" : d.variant;
+    return {
+      ok: true,
+      message: d.scope === "permanent" ? `Stálý rozvrh (týden ${d.cycle_week}): ${what}.` : `Jen pro tento den: ${what}.`,
+    };
+  });
+}
+
 /* ---------------------------------------------------------- celodenní záznam */
 
 const daySchema = z.object({

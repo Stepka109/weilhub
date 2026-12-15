@@ -30,6 +30,7 @@ import {
   deleteSlot,
   saveDayOverride,
   saveLessonNote,
+  saveLessonVariant,
   saveOverride,
   saveSlot,
 } from "@/lib/actions/admin/timetable";
@@ -37,11 +38,14 @@ import { useAction } from "@/lib/use-action";
 import { WEEKDAYS, formatDate, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
+  findVariant,
   markMatchesCell,
   noteFor,
+  variantsFor,
   type Cell,
   type DayRow,
   type LessonNote,
+  type LessonVariant,
   type SlotGroup,
   type TimetableMark,
   type TimetableWeek,
@@ -236,6 +240,94 @@ function LessonNoteSection({
   );
 }
 
+/* -------------------------------------------- upřesnění hodiny (ČJ-L / ČJ-M) */
+
+function VariantSection({
+  cell,
+  row,
+  week,
+  group,
+  variants,
+  onDone,
+}: {
+  cell: Cell;
+  row: DayRow;
+  week: TimetableWeek;
+  group: SlotGroup;
+  variants: LessonVariant[];
+  onDone: () => void;
+}) {
+  const { pending, run } = useAction();
+  const options = variantsFor(cell.code);
+  const at = { cycleWeek: week.cycleWeek, day: row.day, lesson: cell.lesson, group, code: cell.code };
+  const permanent = findVariant(variants, { ...at, date: "" });
+  const exception = variants.find(
+    (v) => v.date === row.date && v.lesson_number === cell.lesson && v.study_group === group && v.subject_code.toUpperCase() === cell.code.toUpperCase(),
+  );
+  const [scope, setScope] = React.useState<"permanent" | "date">(exception ? "date" : "permanent");
+  const [value, setValue] = React.useState<string>(
+    exception ? (exception.variant ?? "none") : (permanent?.variant ?? "none"),
+  );
+  const changeScope = (next: "permanent" | "date") => {
+    setScope(next);
+    setValue(next === "date" ? (exception ? (exception.variant ?? "none") : "inherit") : (permanent?.variant ?? "none"));
+  };
+  const permanentLabel = permanent?.variant ?? "nerozlišovat";
+
+  return (
+    <section className="mt-6 space-y-3 border-t border-line pt-5" aria-labelledby="var-title">
+      <h3 id="var-title" className="font-semibold text-ink">
+        Literatura, nebo mluvnice?
+        {group !== "all" && <span className="ml-2 text-sm font-normal text-muted">(skupina {group})</span>}
+      </h3>
+      <p className="text-sm text-muted">
+        V rozvrhu se místo {cell.code} ukáže {options.map((o) => o.code).join(" / ")}. Stálý rozvrh: <strong className="text-ink">{permanentLabel}</strong>
+        {exception && (
+          <>
+            {" "}· tento den: <strong className="text-ink">{exception.variant ?? "nerozlišovat"}</strong>
+          </>
+        )}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Platí" htmlFor="var-scope">
+          <Select id="var-scope" value={scope} onChange={(e) => changeScope(e.target.value as "permanent" | "date")}>
+            <option value="permanent">Každý týden {week.cycleWeek} (stálý rozvrh)</option>
+            <option value="date">Jen {formatDate(row.date)}</option>
+          </Select>
+        </Field>
+        <Field label="Hodina" htmlFor="var-value">
+          <Select id="var-value" value={value} onChange={(e) => setValue(e.target.value)}>
+            {scope === "date" && <option value="inherit">Podle stálého rozvrhu ({permanentLabel})</option>}
+            {options.map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.code} – {o.name.replace(/^.*– /, "")}
+              </option>
+            ))}
+            <option value="none">Nerozlišovat ({cell.code})</option>
+          </Select>
+        </Field>
+      </div>
+      <div className="flex justify-end">
+        <Button
+          variant="secondary"
+          loading={pending}
+          onClick={async () => {
+            const common = { lesson_number: cell.lesson, study_group: group, subject_code: cell.code };
+            const res = await run(() =>
+              scope === "permanent"
+                ? saveLessonVariant({ ...common, scope, cycle_week: week.cycleWeek, day_of_week: row.day, variant: value as "ČJ-L" | "ČJ-M" | "none" })
+                : saveLessonVariant({ ...common, scope, date: row.date, variant: value as "ČJ-L" | "ČJ-M" | "none" | "inherit" }),
+            );
+            if (res.ok) onDone();
+          }}
+        >
+          Uložit
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 function CellDialog({
   target,
   week,
@@ -244,8 +336,10 @@ function CellDialog({
   notes,
   materials,
   canAdd,
+  variants,
 }: {
   canAdd: boolean;
+  variants: LessonVariant[];
   target: { cell: Cell; row: DayRow } | null;
   week: TimetableWeek;
   catalog: { subjects: TimetableSubject[]; teachers: TimetableTeacher[] };
@@ -777,6 +871,18 @@ function CellDialog({
               className="mt-5 border-t border-line pt-5"
             />
           )}
+        {variantsFor(cell.code).length > 0 &&
+          !["empty", "event", "cancelled"].includes(cell.status) && (
+            <VariantSection
+              key={`var-${key}-${group}`}
+              cell={cell}
+              row={target.row}
+              week={week}
+              group={group}
+              variants={variants}
+              onDone={onClose}
+            />
+          )}
         {cell.status !== "empty" && (
           <LessonNoteSection
             key={`${key}-${group}`}
@@ -937,7 +1043,10 @@ export function TimetableEditor({
   materials,
   marks,
   canAdd,
+  variants,
 }: {
+  /** Varianty hodin (ČJ-L / ČJ-M) – stálé a výjimky v týdnu */
+  variants: LessonVariant[];
   /** Testy a úkoly v týdnu (odznaky T / U) */
   marks: TimetableMark[];
   /** Administrátor: tlačítka „Přidat úkol / test“ v úpravě hodiny */
@@ -993,6 +1102,7 @@ export function TimetableEditor({
         notes={notes}
         materials={materials}
         canAdd={canAdd}
+        variants={variants}
         onClose={() => setCellTarget(null)}
       />
       <DayDialog

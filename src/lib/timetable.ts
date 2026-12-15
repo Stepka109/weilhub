@@ -91,6 +91,8 @@ export interface Cell {
   group: SlotGroup;
   /** Sloučeno ze dvou skupin se stejným výsledkem (např. obě odpadají) */
   merged?: boolean;
+  /** Upřesnění předmětu (ČJ-L / ČJ-M) z administrace rozvrhu */
+  variant?: CellVariant;
 }
 
 /** Pozice, kde má každá skupina něco jiného – zobrazí se rozdělená na S1 a S2. */
@@ -350,6 +352,81 @@ export function rowCells(row: DayRow): Cell[] {
   return row.items.flatMap((i) => (isSpan(i) ? [] : isSplit(i) ? [i.s1, i.s2] : [i]));
 }
 
+/* ------------------------------------------- varianty hodin (ČJ-L / ČJ-M) */
+
+/** Předměty, jejichž hodiny se dají upřesnit (kód v rozvrhu → varianty). */
+export const SUBJECT_VARIANTS: Record<string, { code: string; name: string }[]> = {
+  CJL: [
+    { code: "ČJ-L", name: "Český jazyk – literatura" },
+    { code: "ČJ-M", name: "Český jazyk – mluvnice" },
+  ],
+};
+
+export interface CellVariant {
+  code: string;
+  name: string;
+  /** Odkud varianta je: stálý rozvrh, nebo výjimka jen pro tento den */
+  source: "permanent" | "date";
+}
+
+/** Záznam tabulky timetable_variants. */
+export interface LessonVariant {
+  id?: string;
+  cycle_week: string | null;
+  day_of_week: number | null;
+  date: string | null;
+  lesson_number: number;
+  study_group: SlotGroup;
+  subject_code: string;
+  /** null jen u výjimky na jeden den = ten den nerozlišovat */
+  variant: string | null;
+}
+
+/** Varianty předmětu podle kódu hodiny (bez rozlišení velikosti písmen). */
+export function variantsFor(code: string | null | undefined) {
+  return SUBJECT_VARIANTS[(code ?? "").trim().toUpperCase()] ?? [];
+}
+
+/** Výjimka pro konkrétní den má přednost před stálým rozvrhem. */
+export function findVariant(
+  variants: LessonVariant[],
+  at: { date: string; cycleWeek: string; day: number; lesson: number; group: SlotGroup; code: string },
+): LessonVariant | null {
+  const code = at.code.trim().toUpperCase();
+  const fits = (v: LessonVariant) =>
+    v.lesson_number === at.lesson && v.subject_code.toUpperCase() === code && (v.study_group === at.group || v.study_group === "all");
+  const pick = (list: LessonVariant[]) => list.find((v) => v.study_group === at.group) ?? list[0] ?? null;
+  return (
+    pick(variants.filter((v) => v.date === at.date && fits(v))) ??
+    pick(variants.filter((v) => !v.date && v.cycle_week === at.cycleWeek && v.day_of_week === at.day && fits(v)))
+  );
+}
+
+/**
+ * Doplní buňkám týdne upřesnění předmětu (ČJ-L / ČJ-M). Kód hodiny zůstává
+ * CJL (testy, úkoly a zápisy se dál přiřazují k předmětu), mění se jen to,
+ * co se v rozvrhu zobrazí.
+ */
+export function applyVariants(week: TimetableWeek, variants: LessonVariant[]): TimetableWeek {
+  if (!variants.length) return week;
+  for (const row of week.days) {
+    for (const cell of rowCells(row)) {
+      delete cell.variant;
+      if (cell.status === "empty" || cell.status === "event" || cell.status === "cancelled") continue;
+      const options = variantsFor(cell.code);
+      if (!options.length) continue;
+      const v = findVariant(variants, { date: row.date, cycleWeek: week.cycleWeek, day: row.day, lesson: cell.lesson, group: cell.group, code: cell.code });
+      const option = v?.variant ? options.find((o) => o.code === v.variant) : null;
+      if (option && v) cell.variant = { ...option, source: v.date ? "date" : "permanent" };
+    }
+  }
+  return week;
+}
+
+/** Zkratka a název hodiny k zobrazení (s variantou, pokud je nastavená). */
+export const cellCode = (cell: Pick<Cell, "code" | "variant">) => cell.variant?.code ?? cell.code;
+export const cellName = (cell: Pick<Cell, "name" | "variant">) => cell.variant?.name ?? cell.name;
+
 export const STATUS_LABEL: Record<Exclude<CellStatus, "empty" | "default">, string> = {
   changed: "Změna (suplování)",
   roomchanged: "Změna místnosti",
@@ -365,9 +442,9 @@ export function minutes(time: string): number {
 
 /* ------------------------------------------------- úkoly a testy v rozvrhu */
 
-/** Test nebo termín úkolu, který se v rozvrhu ukáže jako odznak T / U. */
+/** Test nebo termín úkolu, který se v rozvrhu ukáže jako odznak T / U (D = dopisuješ test). */
 export interface TimetableMark {
-  kind: "test" | "assignment";
+  kind: "test" | "assignment" | "makeup";
   id: string;
   title: string;
   date: string;

@@ -7,6 +7,8 @@ import { ArrowLeft, Check, ChevronRight, NotebookPen, Plus, X } from "lucide-rea
 import { WEEKDAYS, WEEKDAYS_SHORT, formatDate, formatTime, TIME_ZONE } from "@/lib/dates";
 import {
   STATUS_LABEL,
+  cellCode,
+  cellName,
   isSpan,
   isSplit,
   markKey,
@@ -30,8 +32,8 @@ const TAG: Partial<Record<Cell["status"], string>> = {
   new: "N",
 };
 
-const MARK_LETTER: Record<TimetableMark["kind"], string> = { test: "T", assignment: "U" };
-const MARK_LABEL: Record<TimetableMark["kind"], string> = { test: "Test", assignment: "Odevzdání úkolu" };
+const MARK_LETTER: Record<TimetableMark["kind"], string> = { test: "T", assignment: "U", makeup: "D" };
+const MARK_LABEL: Record<TimetableMark["kind"], string> = { test: "Test", assignment: "Odevzdání úkolu", makeup: "Dopisuješ test" };
 
 /* -------------------------------------------------------- aktuální čas (Praha) */
 
@@ -109,7 +111,7 @@ export function cellDetail(cell: Cell, row: DayRow, week: TimetableWeek, endLess
   const end = week.lessons.find((l) => l.lesson_number === (endLesson ?? cell.lesson));
   const lessonLabel = endLesson && endLesson !== cell.lesson ? `${cell.lesson}.–${endLesson}. hodina` : `${cell.lesson}. hodina`;
   const rows: [string, string][] = [
-    ["Předmět", cell.status === "event" ? cell.name : cell.name ? `${cell.name} (${cell.code})` : cell.code || "—"],
+    ["Předmět", cell.status === "event" ? cell.name : cellName(cell) ? `${cellName(cell)} (${cellCode(cell)})` : cellCode(cell) || "—"],
     ["Vyučující", cell.teacher || "—"],
     ["Čas", start && end ? `${formatTime(start.start_time)}–${formatTime(end.end_time)}` : "—"],
     ["Místnost", cell.room || "—"],
@@ -128,7 +130,7 @@ export function cellDetail(cell: Cell, row: DayRow, week: TimetableWeek, endLess
   if (cell.note) note = { text: note ? `${note.text} · ${cell.note}` : cell.note, tone: note?.tone ?? "green" };
 
   return {
-    title: cell.status === "event" ? cell.code || "Akce" : cell.name || cell.code,
+    title: cell.status === "event" ? cell.code || "Akce" : cellName(cell) || cellCode(cell),
     dayLabel: `${WEEKDAYS[row.day - 1]} ${formatDate(row.date)} · ${lessonLabel}`,
     rows,
     note,
@@ -202,7 +204,7 @@ export function TimetableDetail({ target, onClose }: { target: DetailTarget | nu
                         href={m.href}
                         className="flex items-center gap-3 rounded-2xl border border-orange-ink/25 bg-orange px-4 py-3 transition-colors hover:border-orange-ink/50"
                       >
-                        <span className="tt-mark-letter" aria-hidden>
+                        <span className="tt-mark-letter" data-kind={m.kind} aria-hidden>
                           {MARK_LETTER[m.kind]}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -304,18 +306,18 @@ export function TimetableGrid({
     const greenCancel = cancelled && cell.override?.accent === "green";
     const cellMarks = marksFor(row, cell);
     const hasNote = !!noteFor(notes, row.date, cell);
-    const kinds = (["test", "assignment"] as const).filter((k) => cellMarks.some((m) => m.kind === k));
+    const kinds = (["makeup", "test", "assignment"] as const).filter((k) => cellMarks.some((m) => m.kind === k));
     return (
       <button
         type="button"
         className={cn(half ? "tt-half" : "tt-card", `st-${cell.status}`, greenCancel && "st-cancelled-green", isNow && "is-now")}
         onClick={() => openCell(cell, row)}
-        aria-label={`${label}: ${cell.name || cell.code}${cell.status !== "default" ? ` – ${STATUS_LABEL[cell.status as keyof typeof STATUS_LABEL]}` : ""}${kinds.map((k) => ` – ${MARK_LABEL[k].toLowerCase()}`).join("")}${hasNote ? " – zápis z hodiny" : ""}`}
+        aria-label={`${label}: ${cellName(cell) || cellCode(cell)}${cell.status !== "default" ? ` – ${STATUS_LABEL[cell.status as keyof typeof STATUS_LABEL]}` : ""}${kinds.map((k) => ` – ${MARK_LABEL[k].toLowerCase()}`).join("")}${hasNote ? " – zápis z hodiny" : ""}`}
       >
         {tag && <span className="tt-tag">{tag}</span>}
         {cell.group !== "all" && <span className="tt-group" data-g={cell.group}>{cell.group}</span>}
         {/* Odpadlá hodina je uprostřed prázdná – jen ohraničení a odznak O */}
-        {!cancelled && <span className="tt-code">{cell.code}</span>}
+        {!cancelled && <span className="tt-code">{cellCode(cell)}</span>}
         {!cancelled && cell.room && <span className="tt-room">{cell.room}</span>}
         {hasNote && (
           <span className="tt-note-check" aria-hidden>
@@ -325,7 +327,7 @@ export function TimetableGrid({
         {kinds.length > 0 && (
           <span className="tt-marks" aria-hidden>
             {kinds.map((k) => (
-              <span key={k} className="tt-mark-letter">
+              <span key={k} className="tt-mark-letter" data-kind={k}>
                 {MARK_LETTER[k]}
               </span>
             ))}
@@ -472,6 +474,12 @@ export function TimetableLegend({ source }: { source?: string }) {
             <span className="tt-mark-letter">U</span>
           </span>
           Test / úkol
+        </li>
+        <li className="flex items-center gap-2.5">
+          <span className="tt-mark-letter" data-kind="makeup" aria-hidden>
+            D
+          </span>
+          Dopisuješ test
         </li>
         <li className="flex items-center gap-2.5">
           <span className="tt-legend-check" aria-hidden>

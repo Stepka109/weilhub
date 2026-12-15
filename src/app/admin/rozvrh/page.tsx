@@ -10,6 +10,7 @@ import {
   getLessonNotes,
   getTimetableCatalog,
   getTimetableMarks,
+  getTimetableVariants,
   getTimetableWeek,
 } from "@/lib/data/timetable";
 import { getAdminMaterials } from "@/lib/data/admin";
@@ -44,13 +45,14 @@ export default async function AdminTimetablePage({
       ? schoolWeek(sp.tyden)[0]
       : defaultMonday;
 
-  const [{ week, settings }, catalog, notes, materials, marks] =
+  const [{ week, settings }, catalog, notes, materials, marks, variants] =
     await Promise.all([
       getTimetableWeek(monday, { allLessons, group: view }),
       getTimetableCatalog(),
       getLessonNotes(monday),
       getAdminMaterials(400),
       getTimetableMarks(monday),
+      getTimetableVariants(monday),
     ]);
 
   return (
@@ -89,6 +91,7 @@ export default async function AdminTimetablePage({
             week={week}
             marks={marks}
             canAdd={user.profile.role === "admin"}
+            variants={variants}
             catalog={catalog}
             allLessons={allLessons}
             groupParam={groupParam}

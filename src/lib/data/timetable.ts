@@ -2,7 +2,9 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { shiftDate } from "@/lib/dates";
 import {
+  applyVariants,
   buildTimetableWeek,
+  type LessonVariant,
   type CycleConfig,
   type DayOverride,
   type GroupView,
@@ -49,7 +51,7 @@ export async function getTimetableWeek(
 ): Promise<TimetablePageData> {
   const supabase = await createClient();
   const friday = shiftDate(monday, 4);
-  const [settingsRes, periods, slots, overrides, dayOverrides, events] = await Promise.all([
+  const [settingsRes, periods, slots, overrides, dayOverrides, events, variants] = await Promise.all([
     supabase
       .from("app_settings")
       .select("timetable_cycle, timetable_reference_monday, timetable_reference_week, timetable_visible_from, timetable_visible_to")
@@ -64,6 +66,7 @@ export async function getTimetableWeek(
       .eq("status", "published")
       .lte("start_date", friday)
       .gte("end_date", monday),
+    loadVariants(supabase, monday, friday),
   ]);
   if (periods.error) throw periods.error;
   if (slots.error) throw slots.error;
@@ -77,7 +80,7 @@ export async function getTimetableWeek(
     visibleTo: s?.timetable_visible_to ?? "2027-06-30",
   };
 
-  const week = buildTimetableWeek({
+  const week = applyVariants(buildTimetableWeek({
     monday,
     config: settings,
     periods: (periods.data ?? []) as Period[],
@@ -89,9 +92,26 @@ export async function getTimetableWeek(
     visibleTo: settings.visibleTo,
     allLessons: opts.allLessons,
     group: opts.group,
-  });
+  }), variants);
 
   return { week, settings, hasAnySlots: (slots.data ?? []).length > 0 };
+}
+
+const VARIANT_COLUMNS = "id, cycle_week, day_of_week, date, lesson_number, study_group, subject_code, variant";
+
+/** Varianty hodin (ČJ-L / ČJ-M): stálé a výjimky v rozsahu dnů. Bez tabulky prázdný seznam. */
+async function loadVariants(supabase: Awaited<ReturnType<typeof createClient>>, from: string | null, to: string | null): Promise<LessonVariant[]> {
+  let q = supabase.from("timetable_variants").select(VARIANT_COLUMNS);
+  q = from && to ? q.or(`date.is.null,and(date.gte.${from},date.lte.${to})`) : q.is("date", null);
+  const { data, error } = await q;
+  if (error) return [];
+  return (data ?? []) as LessonVariant[];
+}
+
+/** Varianty hodin pro administraci: stálé a výjimky v daném týdnu. */
+export async function getTimetableVariants(monday: string) {
+  const supabase = await createClient();
+  return loadVariants(supabase, monday, shiftDate(monday, 4));
 }
 
 export async function getTimetableCatalog() {
@@ -154,14 +174,15 @@ const PERMANENT_MONDAY = "1990-01-01";
 /** Stálý rozvrh jednoho týdne cyklu (bez změn, akcí a volných dnů). */
 export async function getPermanentWeek(cycleWeek: string | null, group: GroupView) {
   const supabase = await createClient();
-  const [settingsRes, periods, slots] = await Promise.all([
+  const [settingsRes, periods, slots, variants] = await Promise.all([
     supabase.from("app_settings").select("timetable_cycle").single(),
     supabase.from("timetable_periods").select("lesson_number, start_time, end_time").order("lesson_number"),
     supabase.from("timetable_slots").select("id, cycle_week, day_of_week, lesson_number, subject_code, subject_name, teacher, room, study_group"),
+    loadVariants(supabase, null, null),
   ]);
   const cycle: string[] = settingsRes.data?.timetable_cycle ?? ["A"];
   const letter = cycleWeek && cycle.includes(cycleWeek) ? cycleWeek : cycle[0];
-  const week = buildTimetableWeek({
+  const week = applyVariants(buildTimetableWeek({
     monday: PERMANENT_MONDAY,
     config: { cycle, referenceMonday: PERMANENT_MONDAY, referenceWeek: letter },
     periods: (periods.data ?? []) as Period[],
@@ -169,7 +190,7 @@ export async function getPermanentWeek(cycleWeek: string | null, group: GroupVie
     overrides: [],
     dayOverrides: [],
     group,
-  });
+  }), variants);
   return { week, cycle, letter, hasAnySlots: (slots.data ?? []).length > 0 };
 }
 

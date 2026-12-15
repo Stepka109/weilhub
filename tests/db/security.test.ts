@@ -820,4 +820,63 @@ describe("známky", () => {
     await expect(db.query(`select * from public.study_leaderboard(${week})`)).rejects.toThrow();
   });
 
+  it("varianty hodin ČJ-L / ČJ-M: čtou schválení, mění jen redaktoři", async () => {
+    await asUser(db, editorId);
+    await db.query(
+      "insert into public.timetable_variants (cycle_week, day_of_week, lesson_number, subject_code, variant) values ('A', 2, 3, 'CJL', 'ČJ-L')",
+    );
+    // Výjimka na jeden den smí být bez varianty (ten den nerozlišovat), stálá ne
+    await db.query("insert into public.timetable_variants (date, lesson_number, subject_code, variant) values ('2027-01-05', 3, 'CJL', null)");
+    await expect(
+      db.query("insert into public.timetable_variants (cycle_week, day_of_week, lesson_number, subject_code, variant) values ('B', 2, 3, 'CJL', null)"),
+    ).rejects.toThrow();
+    await expect(
+      db.query("insert into public.timetable_variants (cycle_week, day_of_week, lesson_number, subject_code, variant) values ('A', 2, 3, 'CJL', 'ČJ-M')"),
+    ).rejects.toThrow();
+    await expect(
+      db.query("insert into public.timetable_variants (date, lesson_number, subject_code, variant) values ('2027-01-06', 3, 'CJL', 'XYZ')"),
+    ).rejects.toThrow();
+
+    await asUser(db, studentId);
+    expect(await count("select 1 from public.timetable_variants")).toBe(2);
+    await expect(
+      db.query("insert into public.timetable_variants (date, lesson_number, subject_code, variant) values ('2027-01-07', 1, 'CJL', 'ČJ-M')"),
+    ).rejects.toThrow();
+    await db.query("delete from public.timetable_variants");
+    await db.query("update public.timetable_variants set variant = 'ČJ-M'");
+    await asSuperuser(db);
+    const rows = await db.query<{ variant: string | null }>("select variant from public.timetable_variants order by variant nulls last");
+    expect(rows.rows.map((r) => r.variant)).toEqual(["ČJ-L", null]);
+    await asAnon(db);
+    await expect(db.query("select * from public.timetable_variants")).rejects.toThrow();
+  });
+
+  it("dopisování testu: rozhodnutí vidí a mění jen jeho majitel", async () => {
+    await asSuperuser(db);
+    const exam = await db.query<{ id: string }>(
+      "insert into public.exams (subject_id, title, exam_date, status) values ($1, 'Diktát', current_date - 2, 'published') returning id",
+      [SUBJECT],
+    );
+    const examId = exam.rows[0].id;
+    await asUser(db, studentId);
+    await db.query("insert into public.exam_makeups (exam_id, missed) values ($1, true)", [examId]);
+    await expect(db.query("insert into public.exam_makeups (user_id, exam_id, missed) values ($1, $2, true)", [editorId, examId])).rejects.toThrow();
+    expect(await count("select 1 from public.exam_makeups")).toBe(1);
+    for (const other of [adminId, editorId]) {
+      await asUser(db, other);
+      expect(await count("select 1 from public.exam_makeups")).toBe(0);
+      await db.query("update public.exam_makeups set missed = false");
+      await db.query("delete from public.exam_makeups");
+    }
+    await asSuperuser(db);
+    const r = await db.query<{ user_id: string; missed: boolean }>("select user_id, missed from public.exam_makeups");
+    expect(r.rows).toEqual([{ user_id: studentId, missed: true }]);
+    await asUser(db, studentId);
+    await db.query("update public.exam_makeups set missed = false");
+    await db.query("delete from public.exam_makeups");
+    expect(await count("select 1 from public.exam_makeups")).toBe(0);
+    await asAnon(db);
+    await expect(db.query("select * from public.exam_makeups")).rejects.toThrow();
+  });
+
 });

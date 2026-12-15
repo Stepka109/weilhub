@@ -7,6 +7,8 @@ import { SubjectBadge } from "@/components/portal/shared";
 import { getMyGroup } from "@/lib/auth";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { getExams } from "@/lib/data/portal";
+import { getMyMakeups } from "@/lib/data/makeup";
+import { MakeupNotice } from "@/components/portal/makeup-notice";
 import { dueInfo, formatDate, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +17,15 @@ export const metadata = { title: "Testy" };
 export default async function ExamsPage({ searchParams }: PageProps<"/testy">) {
   const sp = await searchParams;
   const past = sp.zobrazit === "probehle";
-  const exams = await getExams({ upcoming: !past, group: await getMyGroup() });
+  const [exams, makeups] = await Promise.all([
+    getExams({ upcoming: !past, group: await getMyGroup() }),
+    getMyMakeups().catch(() => []),
+  ]);
 
   return (
     <>
       <PageHeader title="Testy" />
+      <MakeupNotice states={makeups} className="mb-6" />
       <PillTabs
         label="Zobrazení testů"
         className="mb-6"

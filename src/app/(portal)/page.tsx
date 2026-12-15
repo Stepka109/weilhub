@@ -64,6 +64,8 @@ import { vocative } from "@/lib/vocative";
 import { GradeChip } from "@/components/grades/grade-chip";
 import { getGradesLink, getMyGrades } from "@/lib/data/grades";
 import { getMyStudySessions } from "@/lib/data/study";
+import { getMyMakeups } from "@/lib/data/makeup";
+import { MakeupNotice } from "@/components/portal/makeup-notice";
 import { formatStudy, summarizeStudy } from "@/lib/study";
 import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
@@ -88,6 +90,7 @@ export default async function DashboardPage() {
     canteen,
     gradesLink,
     studySessions,
+    makeups,
   ] = await Promise.all([
     // Nesplněné úkoly včetně těch po termínu (za poslední 2 týdny)
     getAssignments(user.id, {
@@ -111,6 +114,8 @@ export default async function DashboardPage() {
     getCanteenMenu(),
     gradesOn ? getGradesLink(user.id) : Promise.resolve(null),
     getMyStudySessions().catch(() => []),
+    // Testy k dopsání po absenci (jen s propojenými Bakaláři)
+    gradesOn ? getMyMakeups().catch(() => []) : Promise.resolve([]),
   ]);
   const study = summarizeStudy(studySessions);
   // Známky: obnoví se po odeslání stránky (vlastní + pár dalších kvůli upozorněním)
@@ -139,6 +144,15 @@ export default async function DashboardPage() {
     today: (
       <DashCard title="Dnes" href="/rozvrh" icon={CalendarDays}>
         <TodayTimetable
+          makeupLessons={
+            new Set(
+              makeups.flatMap((m) =>
+                m.kind === "makeup" && m.lesson?.date === today
+                  ? [m.lesson.lesson]
+                  : [],
+              ),
+            )
+          }
           lessons={todayLessons}
           dayOverride={todayRow?.dayOverride ?? null}
           nowMin={nowMinutes()}
@@ -400,7 +414,8 @@ export default async function DashboardPage() {
         )}
 
         <div className="min-w-0 flex-1 space-y-4">
-          {/* Důležité: nehlasovaná hlasování a připnutá oznámení */}
+          {/* Důležité: dopisování testů, nehlasovaná hlasování a připnutá oznámení */}
+          <MakeupNotice states={makeups} />
           {pendingPolls.map((p) => (
             <PollCard key={p.id} poll={p} highlight />
           ))}
@@ -490,7 +505,10 @@ function TodayTimetable({
   lessons,
   dayOverride,
   nowMin,
+  makeupLessons,
 }: {
+  /** Hodiny, ve kterých student dnes dopisuje test */
+  makeupLessons: Set<number>;
   lessons: WidgetLesson[];
   dayOverride: DayRow["dayOverride"];
   nowMin: number;
@@ -563,6 +581,14 @@ function TodayTimetable({
             <span className="min-w-0 flex-1">
               <span className="tt-code">{l.code || l.name}</span>
               {sub && <span className="tt-sub">{sub}</span>}
+              {makeupLessons.has(l.lesson) && l.status !== "cancelled" && (
+                <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#6b3fd0] uppercase dark:text-[#b9a0f5]">
+                  <span className="tt-mark-letter" data-kind="makeup" aria-hidden>
+                    D
+                  </span>
+                  Dopisuješ test
+                </span>
+              )}
             </span>
             {l.group !== "all" && (
               <span className="tt-group" data-g={l.group}>
