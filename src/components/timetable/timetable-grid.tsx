@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Dialog as D } from "radix-ui";
-import { ArrowLeft, Check, ChevronRight, NotebookPen, Plus, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronRight, Clock, MapPin, NotebookPen, Plus, UserRound, Users, X } from "lucide-react";
 import { WEEKDAYS, WEEKDAYS_SHORT, formatDate, formatTime, TIME_ZONE } from "@/lib/dates";
 import {
   STATUS_LABEL,
@@ -83,10 +83,31 @@ export function AddButtons({ links, className }: { links: { assignment: string; 
   );
 }
 
+export type DetailFactKind = "time" | "room" | "teacher" | "group" | "place" | "type";
+
+/** Jeden údaj v detailu (čas, učebna, učitel…), u změny i původní hodnota. */
+export interface DetailFact {
+  kind: DetailFactKind;
+  label: string;
+  value: string;
+  /** Původní hodnota (přeškrtnutá), např. učebna před změnou */
+  was?: string;
+  /** Zvýraznit jako změnu */
+  changed?: boolean;
+}
+
 export interface DetailTarget {
   title: string;
+  /** Zkratka předmětu do barevné dlaždice (ČJ-L, MAT…) */
+  code?: string;
+  /** Stav buňky kvůli barvě dlaždice (st-changed, st-cancelled…) */
+  status?: string;
   dayLabel: string;
-  rows: [string, string][];
+  /** Týden cyklu (A/E/B/F) do patičky */
+  cycleWeek?: string;
+  facts: DetailFact[];
+  /** Původní předmět u suplování */
+  originally?: string;
   note?: { text: string; tone: "red" | "green" | "purple" };
   marks?: TimetableMark[];
   /** Zápis z hodiny – co se dělalo, případně odkaz na zápis */
@@ -110,16 +131,24 @@ export function cellDetail(cell: Cell, row: DayRow, week: TimetableWeek, endLess
   const start = week.lessons.find((l) => l.lesson_number === cell.lesson);
   const end = week.lessons.find((l) => l.lesson_number === (endLesson ?? cell.lesson));
   const lessonLabel = endLesson && endLesson !== cell.lesson ? `${cell.lesson}.–${endLesson}. hodina` : `${cell.lesson}. hodina`;
-  const rows: [string, string][] = [
-    ["Předmět", cell.status === "event" ? cell.name : cellName(cell) ? `${cellName(cell)} (${cellCode(cell)})` : cellCode(cell) || "—"],
-    ["Vyučující", cell.teacher || "—"],
-    ["Čas", start && end ? `${formatTime(start.start_time)}–${formatTime(end.end_time)}` : "—"],
-    ["Místnost", cell.room || "—"],
+  const facts: DetailFact[] = [
+    { kind: "time", label: "Čas", value: start && end ? `${formatTime(start.start_time)}–${formatTime(end.end_time)}` : "—" },
+    {
+      kind: "room",
+      label: "Učebna",
+      value: cell.room || "—",
+      was: cell.status === "roomchanged" && cell.base?.room && cell.base.room !== cell.room ? cell.base.room : undefined,
+      changed: cell.status === "roomchanged",
+    },
+    {
+      kind: "teacher",
+      label: "Vyučující",
+      value: cell.teacher || "—",
+      was: cell.status === "changed" && cell.base?.teacher && cell.base.teacher !== cell.teacher ? cell.base.teacher : undefined,
+      changed: cell.status === "changed",
+    },
   ];
-  if (cell.group !== "all") rows.splice(1, 0, ["Skupina", `${cell.group} (jen tato skupina)`]);
-  if (cell.status === "roomchanged" && cell.base?.room) rows.push(["Původní místnost", cell.base.room]);
-  if (cell.status === "changed" && cell.base) rows.push(["Původně", `${cell.base.subject_name} (${cell.base.subject_code})`]);
-  rows.push(["Týden rozvrhu", week.cycleWeek]);
+  if (cell.group !== "all") facts.push({ kind: "group", label: "Skupina", value: `Jen ${cell.group}` });
 
   let note: DetailTarget["note"];
   if (cell.status === "cancelled") note = { text: "HODINA ODPADÁ", tone: cell.override?.accent === "green" ? "green" : "red" };
@@ -129,105 +158,215 @@ export function cellDetail(cell: Cell, row: DayRow, week: TimetableWeek, endLess
   else if (cell.status === "new") note = { text: "NOVĚ PŘIDANÁ HODINA", tone: "green" };
   if (cell.note) note = { text: note ? `${note.text} · ${cell.note}` : cell.note, tone: note?.tone ?? "green" };
 
+  const subject = cellName(cell);
   return {
-    title: cell.status === "event" ? cell.code || "Akce" : cellName(cell) || cellCode(cell),
+    title: cell.status === "event" ? cell.name || cell.code || "Akce" : subject || cellCode(cell),
+    code: cell.status === "event" ? cell.code || "AKT" : cellCode(cell),
+    status: cell.status,
     dayLabel: `${WEEKDAYS[row.day - 1]} ${formatDate(row.date)} · ${lessonLabel}`,
-    rows,
+    cycleWeek: week.cycleWeek,
+    facts,
+    originally:
+      cell.status === "changed" && cell.base && cell.base.subject_code !== cell.code
+        ? `${cell.base.subject_name} (${cell.base.subject_code})`
+        : undefined,
     note,
   };
 }
 
 export function dayDetail(row: DayRow): DetailTarget {
   const o = row.dayOverride!;
-  const rows: [string, string][] = [["Typ", o.kind === "event" ? "Celodenní akce" : "Volno / svátek"]];
-  if (o.room) rows.push(["Místo", o.room]);
-  if (o.teacher) rows.push(["Doprovod", o.teacher]);
+  const facts: DetailFact[] = [{ kind: "type", label: "Typ", value: o.kind === "event" ? "Celodenní akce" : "Volno / svátek" }];
+  if (o.room) facts.push({ kind: "place", label: "Místo", value: o.room });
+  if (o.teacher) facts.push({ kind: "teacher", label: "Doprovod", value: o.teacher });
   return {
     title: o.title,
+    code: o.kind === "event" ? "A" : "V",
+    status: o.kind === "event" ? "event" : "holiday",
     dayLabel: `${WEEKDAYS[row.day - 1]} ${formatDate(row.date)} · celý den`,
-    rows,
+    facts,
     note: { text: o.kind === "event" ? "CELODENNÍ AKCE" : "VOLNO – NEUČÍ SE", tone: o.kind === "event" ? "green" : "purple" },
   };
 }
 
-/** Detail: na počítači dialog, na telefonu celá obrazovka (jako ve Family Station). */
+const FACT_ICON: Record<DetailFactKind, typeof Clock> = {
+  time: Clock,
+  room: MapPin,
+  place: MapPin,
+  teacher: UserRound,
+  group: Users,
+  type: CalendarDays,
+};
+
+/** Barva dlaždice se zkratkou předmětu podle stavu hodiny. */
+const CODE_TONE: Record<string, string> = {
+  default: "bg-accent text-accent-ink",
+  roomchanged: "bg-card text-ink ring-2 ring-[#db2d2d] ring-inset",
+  changed: "bg-card text-ink ring-2 ring-[#db2d2d] ring-inset",
+  cancelled: "bg-card text-[#db2d2d] ring-2 ring-[#db2d2d] ring-inset line-through",
+  new: "bg-card text-ink ring-2 ring-[#4f9a12] ring-inset",
+  event: "bg-card text-ink ring-2 ring-[#4f9a12] ring-inset",
+  holiday: "bg-card text-[#7c4ddc] ring-2 ring-[#7c4ddc] ring-inset",
+};
+
+const NOTE_TONE = { red: "bg-[#db2d2d]", green: "bg-[#4f9a12]", purple: "bg-[#7c4ddc]" } as const;
+
+/** Detail hodiny: na počítači dialog uprostřed, na telefonu přes celou obrazovku. */
 export function TimetableDetail({ target, onClose }: { target: DetailTarget | null; onClose: () => void }) {
   return (
     <D.Root open={!!target} onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-navy/35 backdrop-blur-[2px] data-[state=open]:animate-fade-in max-sm:hidden" />
-        <D.Content className="fixed z-50 flex flex-col overflow-hidden bg-card shadow-pop data-[state=open]:animate-fade-in max-sm:inset-0 max-sm:bg-bg sm:top-1/2 sm:left-1/2 sm:w-[min(540px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-dialog">
+        <D.Overlay className="fixed inset-0 z-50 bg-navy/40 backdrop-blur-[3px] data-[state=open]:animate-fade-in max-sm:hidden" />
+        <D.Content
+          tabIndex={-1}
+          style={{ outline: "none" }}
+          // Po otevření bez zvýrazněného křížku (Esc a Tab fungují dál)
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          className="fixed z-50 flex flex-col overflow-hidden bg-card shadow-pop data-[state=open]:animate-fade-in max-sm:inset-0 sm:top-1/2 sm:left-1/2 sm:max-h-[min(720px,calc(100vh-48px))] sm:w-[min(600px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-dialog">
           {target && (
             <>
-              <div className="flex items-start gap-3 bg-bg px-5 pt-[max(20px,var(--safe-top))] pb-5 sm:px-6 sm:pt-6">
-                <D.Close className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-card sm:hidden" aria-label="Zpět">
-                  <ArrowLeft className="size-6" />
-                </D.Close>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-ink">{target.dayLabel}</p>
-                  <D.Title className="mt-1 font-display text-2xl font-bold break-words text-ink sm:text-[1.65rem]">{target.title}</D.Title>
-                  <D.Description className="sr-only">Detail vyučovací hodiny</D.Description>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {/* Hlavička: zkratka předmětu, den a název */}
+                <div className="relative px-5 pt-[max(16px,var(--safe-top))] pb-5 sm:px-7 sm:pt-7">
+                  <D.Close className="-ml-2 mb-2 grid size-11 place-items-center rounded-full text-ink hover:bg-bg sm:hidden" aria-label="Zpět">
+                    <ArrowLeft className="size-6" />
+                  </D.Close>
+                  <D.Close className="absolute top-5 right-5 hidden size-10 place-items-center rounded-full bg-bg text-muted transition-colors hover:text-ink sm:grid" aria-label="Zavřít">
+                    <X className="size-5" />
+                  </D.Close>
+                  <div className="flex items-center gap-4 sm:pr-12">
+                    {target.code && (
+                      <span
+                        className={cn(
+                          "grid size-16 shrink-0 place-items-center rounded-2xl px-1 text-center font-display text-lg leading-none font-extrabold break-all sm:size-[72px] sm:text-xl",
+                          CODE_TONE[target.status ?? "default"] ?? CODE_TONE.default,
+                        )}
+                        aria-hidden
+                      >
+                        {target.code}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-muted">{target.dayLabel}</p>
+                      <D.Title className="mt-0.5 font-display text-2xl leading-tight font-bold break-words text-ink sm:text-[1.75rem]">
+                        {target.title}
+                      </D.Title>
+                      <D.Description className="sr-only">Detail vyučovací hodiny</D.Description>
+                    </div>
+                  </div>
+                  {target.note && (
+                    <p className={cn("mt-4 w-fit rounded-lg px-3 py-1.5 text-sm font-bold text-white", NOTE_TONE[target.note.tone])}>
+                      {target.note.text}
+                    </p>
+                  )}
                 </div>
-                <D.Close className="hidden size-10 shrink-0 place-items-center rounded-full bg-card text-muted hover:text-ink sm:grid" aria-label="Zavřít">
-                  <X className="size-5" />
+
+                {/* Údaje jako dlaždice */}
+                <dl className="grid grid-cols-2 gap-2 px-5 sm:gap-3 sm:px-7">
+                  {target.facts.map((f) => {
+                    const Icon = FACT_ICON[f.kind];
+                    return (
+                      <div
+                        key={f.label}
+                        className={cn(
+                          "flex min-w-0 items-start gap-2.5 rounded-2xl border p-3 sm:gap-3 sm:p-4",
+                          f.changed ? "border-[#db2d2d]/40 bg-rose/50" : "border-line bg-bg",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-xl sm:size-9",
+                            f.changed ? "bg-card text-[#db2d2d]" : "bg-card text-muted",
+                          )}
+                          aria-hidden
+                        >
+                          <Icon className="size-[18px]" />
+                        </span>
+                        <div className="min-w-0">
+                          <dt className="text-xs font-medium text-muted">{f.label}</dt>
+                          <dd className="font-semibold break-words text-ink">{f.value}</dd>
+                          {f.was && (
+                            <dd className="text-xs text-muted">
+                              původně <s>{f.was}</s>
+                            </dd>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </dl>
+                {target.originally && (
+                  <p className="mx-5 mt-3 text-sm text-muted sm:mx-7">
+                    Původně: <span className="font-semibold text-ink">{target.originally}</span>
+                  </p>
+                )}
+
+                {!!target.marks?.length && (
+                  <ul className="mt-5 space-y-2 px-5 sm:px-7" aria-label="Testy a úkoly">
+                    {target.marks.map((m) => (
+                      <li key={`${m.kind}-${m.id}`}>
+                        <Link
+                          href={m.href}
+                          className={cn(
+                            "flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors",
+                            m.kind === "makeup"
+                              ? "border-[#7c4ddc]/30 bg-[#7c4ddc]/10 hover:border-[#7c4ddc]/60"
+                              : "border-orange-ink/25 bg-orange hover:border-orange-ink/50",
+                          )}
+                        >
+                          <span className="tt-mark-letter" data-kind={m.kind} aria-hidden>
+                            {MARK_LETTER[m.kind]}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={cn(
+                                "block text-xs font-semibold uppercase",
+                                m.kind === "makeup" ? "text-[#6b3fd0] dark:text-[#b9a0f5]" : "text-[#b45d00]",
+                              )}
+                            >
+                              {MARK_LABEL[m.kind]}
+                            </span>
+                            <span className="block font-semibold break-words text-ink">{m.title}</span>
+                          </span>
+                          <span className="hidden shrink-0 text-sm font-semibold text-ink sm:inline">Otevřít</span>
+                          <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {target.lessonNote && (
+                  <section className="mx-5 mt-5 rounded-2xl border border-lime-ink/25 bg-lime-soft px-4 py-3.5 sm:mx-7" aria-label="Zápis z hodiny">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-lime-ink uppercase">
+                      <NotebookPen className="size-4" aria-hidden /> Zápis z hodiny
+                    </p>
+                    {target.lessonNote.content && <p className="mt-1.5 whitespace-pre-line text-ink">{target.lessonNote.content}</p>}
+                    {target.lessonNote.material && (
+                      <Link
+                        href={`/materialy/${target.lessonNote.material.id}`}
+                        className="mt-2 inline-flex items-center gap-1 font-semibold text-lime-ink hover:underline"
+                      >
+                        {target.lessonNote.material.title} <ChevronRight className="size-4" aria-hidden />
+                      </Link>
+                    )}
+                  </section>
+                )}
+
+                {target.add && <AddButtons links={target.add} className="mx-5 mt-5 sm:mx-7" />}
+                <div className="h-5 sm:h-6" />
+              </div>
+
+              {/* Patička: týden cyklu a zavření */}
+              <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 pb-[max(12px,var(--safe-bottom,0px))] sm:px-7 sm:py-4">
+                <span className="text-sm text-muted">{target.cycleWeek ? `Týden rozvrhu ${target.cycleWeek}` : ""}</span>
+                <D.Close className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-card transition-colors hover:bg-ink/85">
+                  Zavřít
                 </D.Close>
               </div>
-              <dl className="mx-4 mb-4 overflow-hidden rounded-2xl bg-card sm:mx-0 sm:mb-0 sm:rounded-none">
-                {target.rows.map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[120px_1fr] gap-4 border-t border-line/80 px-5 py-4 first:border-t-0 sm:grid-cols-[150px_1fr] sm:px-6 sm:first:border-t">
-                    <dt className="text-sm text-muted">{k}</dt>
-                    <dd className="text-right font-semibold break-words text-ink">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              {target.lessonNote && (
-                <section className="mx-4 mb-4 rounded-2xl border border-lime-ink/25 bg-lime-soft px-4 py-3 sm:mx-6 sm:mt-4" aria-label="Zápis z hodiny">
-                  <p className="flex items-center gap-2 text-xs font-semibold text-[#3d7a13] uppercase">
-                    <NotebookPen className="size-4" aria-hidden /> Zápis z hodiny
-                  </p>
-                  {target.lessonNote.content && <p className="mt-1.5 whitespace-pre-line text-ink">{target.lessonNote.content}</p>}
-                  {target.lessonNote.material && (
-                    <Link
-                      href={`/materialy/${target.lessonNote.material.id}`}
-                      className="mt-2 inline-flex items-center gap-1 font-semibold text-[#3d7a13] hover:underline"
-                    >
-                      {target.lessonNote.material.title} <ChevronRight className="size-4" aria-hidden />
-                    </Link>
-                  )}
-                </section>
-              )}
-              {!!target.marks?.length && (
-                <ul className="mx-4 mb-4 space-y-2 sm:mx-6 sm:mt-4" aria-label="Testy a úkoly">
-                  {target.marks.map((m) => (
-                    <li key={`${m.kind}-${m.id}`}>
-                      <Link
-                        href={m.href}
-                        className="flex items-center gap-3 rounded-2xl border border-orange-ink/25 bg-orange px-4 py-3 transition-colors hover:border-orange-ink/50"
-                      >
-                        <span className="tt-mark-letter" data-kind={m.kind} aria-hidden>
-                          {MARK_LETTER[m.kind]}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-semibold text-[#b45d00] uppercase">{MARK_LABEL[m.kind]}</span>
-                          <span className="block font-semibold break-words text-ink">{m.title}</span>
-                        </span>
-                        <ChevronRight className="size-5 shrink-0 text-[#b45d00]" aria-hidden />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {target.add && <AddButtons links={target.add} className="mx-4 mb-4 sm:mx-6 sm:mt-4" />}
-              {target.note && (
-                <p
-                  className={cn(
-                    "mx-4 mb-6 w-fit rounded-lg px-3.5 py-2 text-sm font-bold text-white sm:mx-6 sm:mt-1",
-                    { red: "bg-[#db2d2d]", green: "bg-[#4f9a12]", purple: "bg-[#7c4ddc]" }[target.note.tone],
-                  )}
-                >
-                  {target.note.text}
-                </p>
-              )}
             </>
           )}
         </D.Content>
