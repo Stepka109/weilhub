@@ -243,7 +243,8 @@ function addRow(parent, l, W, h, isNow) {
     c.addSpacer();
     addT(c, l.room || "", Font.boldSystemFont(12), l.status === "roomchanged" ? col("red") : col("text"));
   }
-  if (l.group !== "all") {
+  // Štítek S1 / S2 jen u studenta bez nastavené skupiny (vidí hodiny obou skupin)
+  if (l.group !== "all" && showGroups) {
     c.addSpacer(5);
     badge(c, l.group, col(l.group), col(l.group + "bg"));
   }
@@ -278,10 +279,6 @@ function listWidget(w, data, family) {
   addT(titles, day.label, Font.boldSystemFont(rel ? 14 : 15), col("navy"));
   head.addSpacer();
   pill(head, "týden " + day.cycleWeek, col("teal"), col("tealSoft"));
-  if (day.group) {
-    head.addSpacer(4);
-    pill(head, day.group, col(day.group), col(day.group + "bg"));
-  }
   if (data.offline) {
     head.addSpacer(4);
     pill(head, "offline", col("muted"), col("page"));
@@ -546,6 +543,8 @@ function canteenWidget(w, data, family) {
 }
 
 // ---------------------------------------------------------------- widget
+// Obnova nejpozději po 15 minutách, na začátku a konci hodiny dřív (iOS může obnovu o chvíli odložit)
+const REFRESH_MIN = 15;
 function nextRefresh(day) {
   const st = stateOf(day);
   const marks = [];
@@ -554,13 +553,15 @@ function nextRefresh(day) {
     if (mins(l.start) > nowMin) marks.push(mins(l.start));
     if (mins(l.end) > nowMin) marks.push(mins(l.end));
   }
-  const next = marks.length ? Math.min.apply(null, marks) : nowMin + 60;
+  const next = Math.min(marks.length ? Math.min.apply(null, marks) : Infinity, nowMin + REFRESH_MIN);
   const d = new Date(now.getTime());
   d.setHours(0, 0, 0, 0);
-  return new Date(Math.max(d.getTime() + next * 60000 + 30000, now.getTime() + 5 * 60000));
+  return new Date(Math.max(d.getTime() + next * 60000 + 30000, now.getTime() + 2 * 60000));
 }
 
 const data = await load();
+// Kdo má nastavenou skupinu, vidí jen svoje hodiny – štítky S1 / S2 nejsou potřeba
+const showGroups = !(data.day && data.day.group);
 let family = config.widgetFamily;
 // Widget jídelny: v nastavení widgetu (Parameter) napiš „jidelna“
 let canteenMode = /j[ií]d/i.test(String(args.widgetParameter || ""));
@@ -592,7 +593,7 @@ if (canteenMode && !data.error && family.indexOf("accessory") !== 0) {
   const msg = line(w, data.error || "V nejbližších dnech není výuka.", Font.systemFont(12));
   msg.textColor = col("muted");
   msg.lineLimit = 4;
-  w.refreshAfterDate = new Date(now.getTime() + 60 * 60000);
+  w.refreshAfterDate = new Date(now.getTime() + REFRESH_MIN * 60000);
 } else if (family === "accessoryRectangular") {
   lockRect(w, data);
 } else if (family === "accessoryInline") {
@@ -604,7 +605,7 @@ if (canteenMode && !data.error && family.indexOf("accessory") !== 0) {
 } else {
   listWidget(w, data, family === "extraLarge" ? "large" : family);
 }
-if (canteenMode) w.refreshAfterDate = new Date(now.getTime() + 60 * 60000);
+if (canteenMode) w.refreshAfterDate = new Date(now.getTime() + 30 * 60000);
 else if (data.day) w.refreshAfterDate = nextRefresh(data.day);
 
 if (config.runsInWidget) Script.setWidget(w);
