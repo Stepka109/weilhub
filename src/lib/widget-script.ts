@@ -11,20 +11,20 @@ const OPEN = "__URL__/rozvrh";
 const CANTEEN_OPEN = "__URL__/jidelna";
 const KEY = "__KEY__";
 
-// Barvy Weilovky (navy, tyrkysová, limetková); karty hodin mají barvy rozvrhu
+// Barvy WeilHubu 2027 (tmavá #0F2020, mátová #6EE6C7); karty hodin mají barvy rozvrhu
 const COL = {
-  bg: "#ffffff", page: "#f4f7f8", text: "#162b4f", muted: "#5b6676", navy: "#1b3a6b",
-  teal: "#0a7c83", tealSoft: "#dbf2f1", lime: "#8dc63f", cyan: "#1fc2ca", line: "#e0e8ec",
+  bg: "#ffffff", page: "#eef3f2", text: "#0f2020", muted: "#5a6a67", navy: "#0f2020",
+  teal: "#0b7a66", tealSoft: "#ddf3ec", line: "#dbe4e1",
   cell: "#eef4fb", cellBorder: "#cdd9e8",
   red: "#db2d2d", green: "#4f9a12", purple: "#7c4ddc", orange: "#ff8a00", orangeSoft: "#ffe6cc", nowBg: "#fff7ee",
   S1: "#0b7d73", S1bg: "#e2f5f2", S2: "#4b3fd1", S2bg: "#ebe8ff"
 };
-// Tmavý vzhled telefonu: stejné barvy ve tmavé variantě (iOS přepíná sám)
+// Tmavý vzhled telefonu: stejné barvy jako tmavý režim webu (iOS přepíná sám)
 const DARK = {
-  bg: "#1c1c1e", page: "#2c2c2e", text: "#f2f5f7", muted: "#9aa6b2", navy: "#eef4f7",
-  teal: "#3cc7c0", tealSoft: "#143d3e", line: "#3a3a3c",
-  cell: "#2c2c2e", cellBorder: "#3d3d40",
-  red: "#ff5c5c", green: "#7fd13f", purple: "#b99dff", orange: "#ff9f2e", orangeSoft: "#4a3216", nowBg: "#3b2a14",
+  bg: "#1a1b1d", page: "#242628", text: "#eceeed", muted: "#9ea3a2", navy: "#f1f2f2",
+  teal: "#6ee6c7", tealSoft: "#1f2a28", line: "#2a2c2e",
+  cell: "#232527", cellBorder: "#393c3e",
+  red: "#ef4b4b", green: "#6cbb2e", purple: "#b99dff", orange: "#ff9f2e", orangeSoft: "#4a3216", nowBg: "#4a3216",
   S1: "#62d6c8", S1bg: "#153f3b", S2: "#b4aaff", S2bg: "#2d2853"
 };
 const col = (k) => Color.dynamic(new Color(COL[k]), new Color(DARK[k] || COL[k]));
@@ -124,36 +124,12 @@ function dashedRect(ctx, rect, r, color, lw) {
   }
 }
 
-// Logo WeilHub: „W“ z listů otevřené knihy (stejné jako na webu, mřížka 40 × 40)
-function drawLogo(ctx, x, y, size) {
-  const k = size / 40;
-  const P = (px, py) => new Point(x + px * k, y + py * k);
-  roundRect(ctx, new Rect(x, y, size, size), 12 * k, fixed("navy"), null, 0);
-  const book = new Path();
-  book.move(P(8, 11.5));
-  book.addCurve(P(17.6, 14.1), P(11.6, 10.9), P(14.9, 11.9));
-  book.addLine(P(20, 16));
-  book.addLine(P(22.4, 14.1));
-  book.addCurve(P(32, 11.5), P(25.1, 11.9), P(28.4, 10.9));
-  ctx.addPath(book);
-  ctx.setStrokeColor(fixed("lime"));
-  ctx.setLineWidth(2.2 * k);
-  ctx.strokePath();
-  const w = new Path();
-  w.addLines([P(9, 15.5), P(14, 29), P(20, 18.5), P(26, 29), P(31, 15.5)]);
-  ctx.addPath(w);
-  ctx.setStrokeColor(fixed("cyan"));
-  ctx.setLineWidth(3.4 * k);
-  ctx.strokePath();
-}
-
-function logoImage(size) {
-  const ctx = new DrawContext();
-  ctx.size = new Size(size, size);
-  ctx.opaque = false;
-  ctx.respectScreenScale = true;
-  drawLogo(ctx, 0, 0, size);
-  return ctx.getImage();
+// Logo WeilHub 2027: kniha s přechodem do mátové na tmavé dlaždici (stejné ve světlém i tmavém režimu)
+const LOGO = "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";
+let logoCache = null;
+function logoImage() {
+  if (!logoCache) logoCache = Image.fromData(Data.fromBase64String(LOGO));
+  return logoCache;
 }
 
 // Obrázek s čárkovaným rámečkem (průhledný uvnitř), pro změny a akce
@@ -176,19 +152,6 @@ function barImage(w, h, done) {
   return ctx.getImage();
 }
 
-function stripeImage(w) {
-  const ctx = new DrawContext();
-  ctx.size = new Size(w, 2);
-  ctx.opaque = false;
-  ctx.respectScreenScale = true;
-  const third = w / 3;
-  ["lime", "teal", "cyan"].forEach((k, i) => {
-    ctx.setFillColor(fixed(k));
-    ctx.fillRect(new Rect(i * third, 0, third, 2));
-  });
-  return ctx.getImage();
-}
-
 function addT(stack, str, font, color, lines) {
   const t = stack.addText(str || " ");
   t.font = font;
@@ -201,8 +164,8 @@ function addT(stack, str, font, color, lines) {
 function pill(stack, str, fg, bg) {
   const s = stack.addStack();
   s.backgroundColor = bg;
-  s.cornerRadius = 9;
-  s.setPadding(2, 7, 2, 7);
+  s.cornerRadius = 10;
+  s.setPadding(3, 8, 3, 8);
   addT(s, str, Font.boldSystemFont(10.5), fg);
   return s;
 }
@@ -233,7 +196,7 @@ function addRow(parent, l, W, h, isNow) {
   const cw = W - 38;
   const card = r.addStack();
   card.size = new Size(cw, h);
-  card.cornerRadius = 9;
+  card.cornerRadius = 11;
   card.layoutVertically();
 
   let border = null, dashed = false, tag = false;
@@ -247,7 +210,7 @@ function addRow(parent, l, W, h, isNow) {
     card.borderColor = col(isNow ? "orange" : "cellBorder");
     card.borderWidth = isNow ? 2 : 1;
   } else if (dashed) {
-    card.backgroundImage = dashedImage(cw, h, 9, fixed(border));
+    card.backgroundImage = dashedImage(cw, h, 11, fixed(border));
   } else {
     card.borderColor = col(border);
     card.borderWidth = 2;
@@ -306,7 +269,7 @@ function listWidget(w, data, family) {
   const head = w.addStack();
   head.size = new Size(W, 24);
   head.centerAlignContent();
-  head.addImage(logoImage(22)).imageSize = new Size(22, 22);
+  head.addImage(logoImage()).imageSize = new Size(22, 22);
   head.addSpacer(8);
   const titles = head.addStack();
   titles.layoutVertically();
@@ -323,10 +286,8 @@ function listWidget(w, data, family) {
     head.addSpacer(4);
     pill(head, "offline", col("muted"), col("page"));
   }
-  w.addSpacer(5);
-  w.addImage(stripeImage(W)).imageSize = new Size(W, 2);
-  w.addSpacer(6);
-  const avail = size.height - (p - 1) - p - 24 - 5 - 2 - 6;
+  w.addSpacer(9);
+  const avail = size.height - (p - 1) - p - 24 - 9;
 
   if (day.dayOverride) {
     const isEvent = day.dayOverride.kind === "event";
@@ -440,7 +401,7 @@ function smallWidget(w, data) {
 
   const head = w.addStack();
   head.centerAlignContent();
-  const logo = head.addImage(logoImage(20));
+  const logo = head.addImage(logoImage());
   logo.imageSize = new Size(20, 20);
   head.addSpacer(7);
 
@@ -542,7 +503,7 @@ function canteenWidget(w, data, family) {
 
   const head = w.addStack();
   head.centerAlignContent();
-  head.addImage(logoImage(20)).imageSize = new Size(20, 20);
+  head.addImage(logoImage()).imageSize = new Size(20, 20);
   head.addSpacer(7);
   const title = head.addText(days.length ? "OBĚD · " + canteenLabel(days[0].date).toUpperCase() : "JÍDELNA");
   title.font = Font.boldSystemFont(10.5);
@@ -622,7 +583,7 @@ if (canteenMode && !data.error && family.indexOf("accessory") !== 0) {
   w.backgroundColor = col("bg");
   const top = w.addStack();
   top.centerAlignContent();
-  top.addImage(logoImage(20)).imageSize = new Size(20, 20);
+  top.addImage(logoImage()).imageSize = new Size(20, 20);
   top.addSpacer(6);
   const name = top.addText("WeilHub");
   name.font = Font.boldSystemFont(14);
