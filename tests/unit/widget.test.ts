@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { widgetDay, type WidgetRaw } from "@/lib/widget";
+import { pickSchoolDay, widgetDay, type WidgetRaw } from "@/lib/widget";
+import { buildTimetableWeek } from "@/lib/timetable";
+import { schoolWeek } from "@/lib/dates";
 import { widgetScript } from "@/lib/widget-script";
 
 const periods = [1, 2, 3].map((n) => ({ lesson_number: n, start_time: `0${7 + n}:00:00`, end_time: `0${7 + n}:45:00` }));
@@ -50,5 +52,24 @@ describe("widget rozvrhu", () => {
     expect(code).not.toContain("__URL__");
     const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
     expect(() => new AsyncFunction(code)).not.toThrow();
+  });
+});
+
+describe("nástěnka: rozvrh na další den po vyučování", () => {
+  const cfg = { cycle: ["A", "E", "B", "F"], referenceMonday: "2026-09-14", referenceWeek: "B" };
+  const periods = [1, 2].map((n) => ({ lesson_number: n, start_time: `0${7 + n}:00:00`, end_time: `0${7 + n}:45:00` }));
+  const slots = ["A", "E", "B", "F"].flatMap((c) =>
+    [1, 2, 3, 4, 5].map((d) => ({ cycle_week: c, day_of_week: d, lesson_number: 1, subject_code: `D${d}`, subject_name: "x", teacher: null, room: null })),
+  );
+  const weeks = new Map(
+    ["2026-10-12", "2026-10-19"].map((m) => [m, buildTimetableWeek({ monday: m, config: cfg, periods, slots, overrides: [], dayOverrides: [] })]),
+  );
+  const weekFor = (date: string) => weeks.get(schoolWeek(date)[0]);
+
+  it("během výuky dnes, po poslední hodině další školní den (v pátek pondělí)", () => {
+    expect(pickSchoolDay(weekFor, "2026-10-13", 8 * 60 + 30)).toMatchObject({ date: "2026-10-13", offset: 0 });
+    expect(pickSchoolDay(weekFor, "2026-10-13", 8 * 60 + 45)).toMatchObject({ date: "2026-10-14", offset: 1 });
+    expect(pickSchoolDay(weekFor, "2026-10-16", 13 * 60)).toMatchObject({ date: "2026-10-19", offset: 3 });
+    expect(pickSchoolDay(weekFor, "2026-10-17", 9 * 60)?.lessons.map((l) => l.code)).toEqual(["D1"]);
   });
 });

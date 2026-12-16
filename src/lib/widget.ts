@@ -135,31 +135,48 @@ export function widgetDay(raw: WidgetRaw, today: string, nowMin: number): Widget
     return weeks.get(monday)!;
   };
 
-  for (let i = 0; i <= 14; i++) {
+  const pick = pickSchoolDay(weekFor, today, nowMin);
+  if (!pick) return null;
+  const { date, offset: i, row, week, lessons } = pick;
+  const dayIndex = row.day - 1;
+  return {
+    date,
+    relative: i === 0 ? "Dnes" : i === 1 ? "Zítra" : WEEKDAYS[dayIndex],
+    label: `${WEEKDAYS[dayIndex]} ${formatDate(date, "d. M.")}`,
+    cycleWeek: week.cycleWeek,
+    group: raw.group,
+    classLabel: raw.settings.classLabel,
+    dayOverride: row.dayOverride
+      ? { kind: row.dayOverride.kind, title: row.dayOverride.title, room: row.dayOverride.room, teacher: row.dayOverride.teacher }
+      : null,
+    lessons,
+  };
+}
+
+/**
+ * Den, který se má ukázat: dnes, dokud neskončí poslední hodina (u celodenní
+ * akce do 15:00), jinak nejbližší další den s výukou nebo akcí. Víkendy,
+ * volné dny a dny mimo období rozvrhu se přeskočí, stejně jako týden,
+ * který weekFor nevrátí.
+ */
+export function pickSchoolDay(
+  weekFor: (date: string) => TimetableWeek | null | undefined,
+  today: string,
+  nowMin: number,
+  maxDays = 14,
+): { date: string; offset: number; row: DayRow; week: TimetableWeek; lessons: WidgetLesson[] } | null {
+  for (let i = 0; i <= maxDays; i++) {
     const date = shiftDate(today, i);
     const week = weekFor(date);
-    const row = week.days.find((d) => d.date === date);
-    if (!row || row.outsidePeriod) continue;
+    const row = week?.days.find((d) => d.date === date);
+    if (!week || !row || row.outsidePeriod) continue;
     const lessons = dayLessons(row, week);
     const event = row.dayOverride?.kind === "event";
     if (!lessons.length && !event) continue;
     // Dnes už po vyučování → další den
     if (i === 0 && lessons.length && nowMin >= Math.max(...lessons.map((l) => minutes(l.end)))) continue;
     if (i === 0 && !lessons.length && event && nowMin >= 15 * 60) continue;
-
-    const dayIndex = row.day - 1;
-    return {
-      date,
-      relative: i === 0 ? "Dnes" : i === 1 ? "Zítra" : WEEKDAYS[dayIndex],
-      label: `${WEEKDAYS[dayIndex]} ${formatDate(date, "d. M.")}`,
-      cycleWeek: week.cycleWeek,
-      group: raw.group,
-      classLabel: raw.settings.classLabel,
-      dayOverride: row.dayOverride
-        ? { kind: row.dayOverride.kind, title: row.dayOverride.title, room: row.dayOverride.room, teacher: row.dayOverride.teacher }
-        : null,
-      lessons,
-    };
+    return { date, offset: i, row, week, lessons };
   }
   return null;
 }

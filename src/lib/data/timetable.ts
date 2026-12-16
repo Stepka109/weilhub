@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { shiftDate } from "@/lib/dates";
+import { schoolWeek, shiftDate } from "@/lib/dates";
+import { pickSchoolDay } from "@/lib/widget";
 import {
   applyVariants,
   buildTimetableWeek,
@@ -200,4 +201,23 @@ export async function bakalariRecentlySynced(): Promise<boolean> {
   const since = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
   const { count } = await supabase.from("bakalari_weeks").select("week_start", { count: "exact", head: true }).gte("synced_at", since);
   return (count ?? 0) > 0;
+}
+
+/**
+ * Den pro kartu rozvrhu na nástěnce: dnes, dokud neskončí výuka, potom
+ * nejbližší další školní den. Další týdny se načtou, jen když jsou potřeba.
+ */
+export async function getUpcomingSchoolDay(today: string, nowMin: number, group: GroupView) {
+  const weeks = new Map<string, TimetableWeek>();
+  const load = async (monday: string) => {
+    if (!weeks.has(monday)) weeks.set(monday, (await getTimetableWeek(monday, { group })).week);
+  };
+  const thisMonday = schoolWeek(today)[0];
+  await load(thisMonday);
+  const weekFor = (date: string) => weeks.get(schoolWeek(date)[0]);
+  const pick = pickSchoolDay(weekFor, today, nowMin);
+  // Den z tohoto týdne stačí; jinak (po vyučování v pátek, volno…) načíst další dva týdny
+  if (pick) return pick;
+  await Promise.all([load(shiftDate(thisMonday, 7)), load(shiftDate(thisMonday, 14))]);
+  return pickSchoolDay(weekFor, today, nowMin);
 }

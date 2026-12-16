@@ -30,6 +30,7 @@ import {
 } from "@/lib/data/portal";
 import {
   dueInfo,
+  WEEKDAYS,
   formatDate,
   formatDue,
   formatTime,
@@ -47,8 +48,8 @@ import {
 } from "@/components/portal/notice-meta";
 import { AssignmentDialog } from "@/components/portal/assignment-dialog";
 import { LessonCountdown } from "@/components/portal/lesson-countdown";
-import { getTimetableWeek } from "@/lib/data/timetable";
-import { dayLessons, type WidgetLesson } from "@/lib/widget";
+import { getUpcomingSchoolDay } from "@/lib/data/timetable";
+import type { WidgetLesson } from "@/lib/widget";
 import { STATUS_LABEL, minutes, type DayRow } from "@/lib/timetable";
 import { PollCard } from "@/components/portal/poll-card";
 import { CanteenCard } from "@/components/portal/canteen-menu";
@@ -85,7 +86,7 @@ export default async function DashboardPage() {
     materials,
     announcements,
     upcoming,
-    timetable,
+    schoolDay,
     polls,
     canteen,
     gradesLink,
@@ -105,7 +106,7 @@ export default async function DashboardPage() {
     // Události a termíny z oznámení na nejbližší dva týdny
     getUpcomingEvents({ days: 14, limit: 3 }),
     // Dnešní hodiny pro odpočet
-    getTimetableWeek(schoolWeek(today)[0], { group: group ?? "both" }).catch(
+    getUpcomingSchoolDay(today, nowMinutes(), group ?? "both").catch(
       () => null,
     ),
     // Otevřená hlasování, ve kterých student ještě nehlasoval – na nástěnce jako důležité
@@ -125,9 +126,16 @@ export default async function DashboardPage() {
     ? canteenDayFor(canteen, today, nowMinutes())
     : null;
   const pendingPolls = polls.filter((p) => !p.myVote);
-  const todayRow = timetable?.week.days.find((d) => d.date === today);
-  const todayLessons =
-    timetable && todayRow ? dayLessons(todayRow, timetable.week) : [];
+  // Karta rozvrhu: dnes, po skončení výuky už další školní den
+  const shownDay = schoolDay?.date ?? today;
+  const isToday = !schoolDay || schoolDay.offset === 0;
+  const dayTitle = isToday
+    ? "Dnes"
+    : schoolDay.offset === 1
+      ? "Zítra"
+      : `${WEEKDAYS[schoolDay.row.day - 1]} ${formatDate(shownDay, "d. M.")}`;
+  const dayLessonsShown = schoolDay?.lessons ?? [];
+  const todayLessons = isToday ? dayLessonsShown : [];
   const upcomingIds = new Set(upcoming.map((a) => a.id));
   const pinned = announcements.filter((a) => a.pinned);
   const firstName = vocative(user.profile.display_name.split(" ")[0]);
@@ -142,20 +150,24 @@ export default async function DashboardPage() {
 
   const cards: Record<CardKey, React.ReactNode> = {
     today: (
-      <DashCard title="Dnes" href="/rozvrh" icon={CalendarDays}>
+      <DashCard
+        title={dayTitle}
+        href={isToday ? "/rozvrh" : `/rozvrh?tyden=${schoolWeek(shownDay)[0]}`}
+        icon={CalendarDays}
+      >
         <TodayTimetable
           makeupLessons={
             new Set(
               makeups.flatMap((m) =>
-                m.kind === "makeup" && m.lesson?.date === today
+                m.kind === "makeup" && m.lesson?.date === shownDay
                   ? [m.lesson.lesson]
                   : [],
               ),
             )
           }
-          lessons={todayLessons}
-          dayOverride={todayRow?.dayOverride ?? null}
-          nowMin={nowMinutes()}
+          lessons={dayLessonsShown}
+          dayOverride={schoolDay?.row.dayOverride ?? null}
+          nowMin={isToday ? nowMinutes() : -1}
         />
       </DashCard>
     ),
@@ -545,7 +557,8 @@ function TodayTimetable({
       </div>
     );
   }
-  if (lessons.length === 0) return <Empty>Dnes žádné hodiny</Empty>;
+  if (lessons.length === 0)
+    return <Empty>V nejbližších dnech není výuka</Empty>;
   return (
     <ol className="wh-tt space-y-2">
       {lessons.map((l, i) => {
