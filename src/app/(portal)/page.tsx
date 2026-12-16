@@ -165,29 +165,27 @@ export default async function DashboardPage() {
           <Empty>Žádný test v plánu</Empty>
         ) : (
           <ul className="space-y-2">
-            {exams.map((e) => {
-              const info = dueInfo(e.exam_date, today);
-              return (
-                <li key={e.id}>
-                  <Link
-                    href={`/testy#test-${e.id}`}
-                    className="group flex items-center gap-3 rounded-xl p-1.5 -mx-1.5 hover:bg-bg"
-                  >
-                    <DateBox date={e.exam_date} urgent={info.days <= 1} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-ink">
-                        {e.title}
-                      </span>
-                      <span className="block truncate text-sm text-muted">
-                        {e.subject.name} · {info.label.toLowerCase()}
-                        {e.exam_time ? ` · ${formatTime(e.exam_time)}` : ""}
-                      </span>
+            {exams.map((e) => (
+              <li key={e.id}>
+                <Link
+                  href={`/testy#test-${e.id}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-line bg-bg/60 p-2 transition-colors hover:border-line-strong hover:bg-bg"
+                >
+                  <ExamCountdown date={e.exam_date} today={today} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">
+                      {e.title}
                     </span>
-                    {e.study_group && <GroupBadge group={e.study_group} />}
-                  </Link>
-                </li>
-              );
-            })}
+                    <span className="block truncate text-sm text-muted">
+                      {e.subject.name} ·{" "}
+                      {formatDate(e.exam_date, "EEEEEE d. M.")}
+                      {e.exam_time ? ` · ${formatTime(e.exam_time)}` : ""}
+                    </span>
+                  </span>
+                  {e.study_group && <GroupBadge group={e.study_group} />}
+                </Link>
+              </li>
+            ))}
           </ul>
         )}
       </DashCard>
@@ -233,11 +231,15 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-bg/70 px-3 py-2.5">
             <p className="text-xs text-muted">Dnes</p>
-            <p className="font-display text-xl font-bold text-ink tabular-nums">{formatStudy(study.todayMs)}</p>
+            <p className="font-display text-xl font-bold text-ink tabular-nums">
+              {formatStudy(study.todayMs)}
+            </p>
           </div>
           <div className="rounded-xl bg-bg/70 px-3 py-2.5">
             <p className="text-xs text-muted">Tento týden</p>
-            <p className="font-display text-xl font-bold text-ink tabular-nums">{formatStudy(study.weekMs)}</p>
+            <p className="font-display text-xl font-bold text-ink tabular-nums">
+              {formatStudy(study.weekMs)}
+            </p>
           </div>
         </div>
         <p className="mt-2 text-xs text-muted">Měří se samo v Materiálech.</p>
@@ -583,7 +585,11 @@ function TodayTimetable({
               {sub && <span className="tt-sub">{sub}</span>}
               {makeupLessons.has(l.lesson) && l.status !== "cancelled" && (
                 <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#6b3fd0] uppercase dark:text-[#b9a0f5]">
-                  <span className="tt-mark-letter" data-kind="makeup" aria-hidden>
+                  <span
+                    className="tt-mark-letter"
+                    data-kind="makeup"
+                    aria-hidden
+                  >
                     D
                   </span>
                   Dopisuješ test
@@ -607,24 +613,59 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="py-3 text-sm text-muted">{children}</p>;
 }
 
-function DateBox({ date, urgent }: { date: string; urgent?: boolean }) {
+/** Výrazný odpočet do testu: DNES / ZÍTRA / za N dní, barva podle blízkosti. */
+function ExamCountdown({ date, today }: { date: string; today: string }) {
+  const { days } = dueInfo(date, today);
+  const tone =
+    days <= 0
+      ? "bg-rose text-rose-ink"
+      : days === 1
+        ? "bg-accent text-accent-ink"
+        : days <= 4
+          ? "bg-yellow text-yellow-ink"
+          : "bg-card text-ink border border-line";
+  const [big, small] =
+    days <= 0
+      ? ["DNES", "píše se"]
+      : days === 1
+        ? ["ZÍTRA", "píše se"]
+        : [String(days), days < 5 ? "dny" : "dní"];
   return (
     <span
       className={cn(
-        "flex w-12 shrink-0 flex-col items-center rounded-xl py-1.5",
-        urgent ? "bg-accent text-accent-ink" : "bg-bg text-ink",
+        "flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-xl leading-none",
+        tone,
       )}
     >
-      <span className="font-display text-lg leading-none font-bold">
-        {formatDate(date, "d.")}
+      <span className="sr-only">
+        {days <= 0
+          ? "Píše se dnes"
+          : days === 1
+            ? "Píše se zítra"
+            : `Za ${days} ${small}`}
       </span>
+      {days > 1 && (
+        <span
+          className="text-[10px] font-semibold uppercase opacity-75"
+          aria-hidden
+        >
+          za
+        </span>
+      )}
       <span
+        aria-hidden
         className={cn(
-          "mt-0.5 text-[11px]",
-          urgent ? "text-accent-ink/80" : "text-muted",
+          "font-display font-bold tabular-nums",
+          days > 1 ? "text-2xl" : "text-[0.95rem] tracking-wide",
         )}
       >
-        {formatDate(date, "LLL")}
+        {big}
+      </span>
+      <span
+        className="mt-0.5 text-[10px] font-semibold uppercase opacity-75"
+        aria-hidden
+      >
+        {small}
       </span>
     </span>
   );
