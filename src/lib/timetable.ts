@@ -453,6 +453,8 @@ export interface TimetableMark {
   href: string;
   /** Jen pro jednu skupinu (null = obě) */
   group?: StudyGroup | null;
+  /** Přesná hodina (jinak první hodina předmětu v ten den) */
+  lesson?: number;
 }
 
 function normSubject(s: string | null | undefined) {
@@ -490,6 +492,7 @@ export function placeMarks(week: TimetableWeek, marks: TimetableMark[]): Map<str
         c.status !== "empty" &&
         c.status !== "event" &&
         (!mark.group || c.group === "all" || c.group === mark.group) &&
+        (mark.lesson === undefined || c.lesson === mark.lesson) &&
         markMatchesCell(mark, c),
     );
     if (!fits.length) continue;

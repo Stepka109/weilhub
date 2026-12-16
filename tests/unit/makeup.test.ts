@@ -101,4 +101,17 @@ describe("dopisování testu po absenci", () => {
     expect(resolveMakeups({ ...base, absence, today: "2026-10-15", nowMin: 8 * 60 + 45 })).toEqual([]);
     expect(resolveMakeups({ ...base, absence, exams: [{ ...exam, study_group: "S2" }] })).toEqual([]);
   });
+
+  it("při suplování se dopisuje až v další hodině s vlastním vyučujícím", () => {
+    const supl = { id: "s", week_start: "2026-10-12", day_of_week: 4, lesson_number: 1, kind: "changed" as const,
+      subject_code: "CJL", subject_name: "Český jazyk a literatura", title: null, teacher: "Suplující", room: "N108", note: null };
+    const w = [week("2026-10-12", [supl]), week("2026-10-19")];
+    const [s] = resolveMakeups({ ...base, weeks: w, absence: [day("2026-10-13", 3)] });
+    expect(s).toMatchObject({ kind: "makeup", lesson: { date: "2026-10-20", lesson: 3 } });
+    // Jen jiná místnost (stejný učitel) dopisování nepřesouvá
+    const room = { ...supl, kind: "changed" as const, teacher: "T", room: "S113" };
+    const [r] = resolveMakeups({ ...base, weeks: [week("2026-10-12", [room]), week("2026-10-19")], absence: [day("2026-10-13", 3)] });
+    expect(r).toMatchObject({ lesson: { date: "2026-10-15", lesson: 1 } });
+    expect([...placeMarks(w[1], makeupMarks([s])).keys()]).toEqual(["2026-10-20:3:all"]);
+  });
 });

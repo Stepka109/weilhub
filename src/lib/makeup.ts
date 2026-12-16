@@ -46,6 +46,7 @@ export const MAKEUP_SEARCH_WEEKS = 4;
 /** Testy starší než tolik dní se už neřeší. */
 export const MAKEUP_LOOKBACK_DAYS = 28;
 
+const normTeacher = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const teaching = (c: Cell) => c.status !== "empty" && c.status !== "event" && c.status !== "cancelled";
 const forGroup = (c: Cell, group: StudyGroup | null) => !group || c.group === "all" || c.group === group;
 
@@ -68,7 +69,8 @@ function sortedRows(weeks: TimetableWeek[]) {
 
 /**
  * Nejbližší hodina předmětu testu po dni testu (ten týden, nebo další).
- * Přeskočí dny, kdy student zase chyběl celý den, odpadlé hodiny a volno.
+ * Přeskočí dny, kdy student zase chyběl celý den, odpadlé hodiny, volno
+ * a suplování – test se dopisuje u vlastního vyučujícího předmětu.
  */
 export function findMakeupLesson(
   weeks: TimetableWeek[],
@@ -77,16 +79,24 @@ export function findMakeupLesson(
   skipDay: (row: DayRow) => boolean = () => false,
 ): MakeupLesson | null {
   const examGroup = exam.study_group;
-  for (const { row, week } of sortedRows(weeks)) {
+  const rows = sortedRows(weeks);
+  const subjectCells = (row: DayRow) =>
+    rowCells(row).filter(
+      (c) =>
+        teaching(c) &&
+        forGroup(c, group) &&
+        (!examGroup || c.group === "all" || c.group === examGroup) &&
+        markMatchesCell({ subjectName: exam.subject.name, subjectAbbr: exam.subject.abbreviation }, c),
+    );
+  // Vlastní vyučující předmětu podle stálého rozvrhu (u suplování je jiný učitel)
+  const regular = new Set(
+    rows.flatMap(({ row }) => subjectCells(row).map((c) => normTeacher(c.base?.teacher))).filter(Boolean),
+  );
+  const ownTeacher = (c: Cell) => !regular.size || !normTeacher(c.teacher) || regular.has(normTeacher(c.teacher));
+  for (const { row, week } of rows) {
     if (row.date <= exam.exam_date || row.outsidePeriod || row.dayOverride || skipDay(row)) continue;
-    const cell = rowCells(row)
-      .filter(
-        (c) =>
-          teaching(c) &&
-          forGroup(c, group) &&
-          (!examGroup || c.group === "all" || c.group === examGroup) &&
-          markMatchesCell({ subjectName: exam.subject.name, subjectAbbr: exam.subject.abbreviation }, c),
-      )
+    const cell = subjectCells(row)
+      .filter(ownTeacher)
       .sort((a, b) => a.lesson - b.lesson)[0];
     if (!cell) continue;
     const period = week.lessons.find((l) => l.lesson_number === cell.lesson);
@@ -152,6 +162,7 @@ export function makeupMarks(states: MakeupState[]): TimetableMark[] {
             id: s.exam.id,
             title: s.exam.title,
             date: s.lesson.date,
+            lesson: s.lesson.lesson,
             subjectName: s.exam.subject.name,
             subjectAbbr: s.exam.subject.abbreviation,
             href: `/testy#test-${s.exam.id}`,
