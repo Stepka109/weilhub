@@ -183,6 +183,10 @@ export default async function DashboardPage() {
                     </span>
                   </span>
                   {e.study_group && <GroupBadge group={e.study_group} />}
+                  <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-ink px-3 text-sm font-semibold text-card transition-colors group-hover:bg-ink/85">
+                    Otevřít
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -626,9 +630,9 @@ function ExamCountdown({ date, today }: { date: string; today: string }) {
           : "bg-card text-ink border border-line";
   const [big, small] =
     days <= 0
-      ? ["DNES", "píše se"]
+      ? ["DNES", ""]
       : days === 1
-        ? ["ZÍTRA", "píše se"]
+        ? ["ZÍTRA", ""]
         : [String(days), days < 5 ? "dny" : "dní"];
   return (
     <span
@@ -644,14 +648,6 @@ function ExamCountdown({ date, today }: { date: string; today: string }) {
             ? "Píše se zítra"
             : `Za ${days} ${small}`}
       </span>
-      {days > 1 && (
-        <span
-          className="text-[10px] font-semibold uppercase opacity-75"
-          aria-hidden
-        >
-          za
-        </span>
-      )}
       <span
         aria-hidden
         className={cn(
@@ -661,12 +657,14 @@ function ExamCountdown({ date, today }: { date: string; today: string }) {
       >
         {big}
       </span>
-      <span
-        className="mt-0.5 text-[10px] font-semibold uppercase opacity-75"
-        aria-hidden
-      >
-        {small}
-      </span>
+      {small && (
+        <span
+          className="mt-0.5 text-[11px] font-semibold opacity-75"
+          aria-hidden
+        >
+          {small}
+        </span>
+      )}
     </span>
   );
 }
