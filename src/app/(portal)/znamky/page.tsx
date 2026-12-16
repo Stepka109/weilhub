@@ -2,6 +2,7 @@ import { GraduationCap } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader, PillTabs } from "@/components/ui/misc";
 import { GradeChip } from "@/components/grades/grade-chip";
+import { GradeCalculator } from "@/components/grades/grade-calculator";
 import {
   LinkForm,
   MarkGradesSeen,
@@ -60,7 +61,10 @@ export default async function GradesPage({
 
   scheduleGradesSync(user.id);
   const sp = await searchParams;
-  const view = sp.zobrazeni === "predmety" ? "predmety" : "nejnovejsi";
+  const view =
+    sp.zobrazeni === "predmety" || sp.zobrazeni === "kalkulacka"
+      ? sp.zobrazeni
+      : "nejnovejsi";
   const { subjects, grades } = await getMyGrades();
   const unseen = grades.filter((g) => !g.seen).length;
   const bySubject = new Map<string, GradeItem[]>();
@@ -111,11 +115,28 @@ export default async function GradesPage({
                   label: "Podle předmětů",
                   active: view === "predmety",
                 },
+                {
+                  href: "/znamky?zobrazeni=kalkulacka",
+                  label: "Kalkulačka",
+                  active: view === "kalkulacka",
+                },
               ]}
             />
           </div>
 
-          {view === "nejnovejsi" ? (
+          {view === "kalkulacka" ? (
+            <GradeCalculator
+              subjects={subjects
+                .filter((s) => bySubject.has(s.subject_id))
+                .map((s) => ({
+                  id: s.subject_id,
+                  name: s.name || s.abbr,
+                  marks: bySubject
+                    .get(s.subject_id)!
+                    .map((g) => ({ mark: g.mark_text, weight: g.weight })),
+                }))}
+            />
+          ) : view === "nejnovejsi" ? (
             <ul className="space-y-2">
               {grades.map((g) => (
                 <li key={g.id}>

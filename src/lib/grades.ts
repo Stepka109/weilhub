@@ -111,3 +111,57 @@ export function newGradeIds(
   if (firstSync) return [];
   return incoming.filter((g) => !existing.has(g.id)).map((g) => g.id);
 }
+
+/* ------------------------------------------------- kalkulačka známek */
+
+/** Známky, které jdou zadat v kalkulačce (1, 1-, 2 … 5). Mínus = o půl stupně hůř. */
+export const CALC_MARKS = ["1", "1-", "2", "2-", "3", "3-", "4", "4-", "5"] as const;
+
+/** Číselná hodnota známky („2-“ = 2,5); body, N, A apod. se do průměru nepočítají. */
+export function markValue(mark: string): number | null {
+  const m = /^\s*([1-5])\s*(-)?\s*$/.exec(mark);
+  if (!m) return null;
+  const v = Number(m[1]) + (m[2] ? 0.5 : 0);
+  return Math.min(v, 5);
+}
+
+export interface CalcMark {
+  mark: string;
+  weight: number | null;
+}
+
+/** Vážený průměr (váha chybí = 1). Bez známek s hodnotou null. */
+export function weightedAverage(marks: CalcMark[]): number | null {
+  let sum = 0;
+  let weights = 0;
+  for (const m of marks) {
+    const v = markValue(m.mark);
+    if (v === null) continue;
+    const w = m.weight && m.weight > 0 ? m.weight : 1;
+    sum += v * w;
+    weights += w;
+  }
+  return weights ? sum / weights : null;
+}
+
+/**
+ * Jakou známku (nejhorší možnou) je potřeba dostat s danou váhou, aby průměr
+ * byl nejvýš `target`. Výsledek: známka, „any“ (stačí i 5), nebo „impossible“
+ * (nestačí ani 1).
+ */
+export function requiredMark(marks: CalcMark[], target: number, weight: number): string | "any" | "impossible" {
+  const w = weight > 0 ? weight : 1;
+  const fits = (mark: string) => {
+    const avg = weightedAverage([...marks, { mark, weight: w }]);
+    return avg !== null && avg <= target + 1e-9;
+  };
+  const worstFirst = [...CALC_MARKS].reverse();
+  if (fits(worstFirst[0])) return "any";
+  const found = worstFirst.find(fits);
+  return found ?? "impossible";
+}
+
+/** Průměr k zobrazení: 1,67 */
+export function formatAverage(v: number | null): string {
+  return v === null ? "–" : v.toFixed(2).replace(".", ",");
+}
