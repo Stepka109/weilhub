@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAverage, markValue, requiredMark, weightedAverage } from "@/lib/grades";
+import { finalGradeLimit, formatAverage, markValue, marksNeeded, requiredMark, weightedAverage } from "@/lib/grades";
 
 describe("kalkulačka známek", () => {
   it("hodnota známky: mínus = o půl hůř, body a N se nepočítají", () => {
@@ -25,4 +25,21 @@ describe("kalkulačka známek", () => {
     expect(requiredMark(marks, 1.5, 1)).toBe("impossible");
     expect(requiredMark([{ mark: "1", weight: 5 }], 3, 1)).toBe("any");
   });
+});
+
+
+describe("marksNeeded – kolik známek na vysvědčení", () => {
+  const marks = [
+    { mark: "3", weight: 5 },
+    { mark: "4", weight: 5 },
+  ]; // průměr 3,5
+  it("počítá počet jedniček / dvojek", () => {
+    // chci 2 (≤ 2,5): s váhou 5 → (35 + 5n)/(10 + 5n) ≤ 2,5 → n ≥ 1,33 → 2
+    expect(marksNeeded(marks, finalGradeLimit(2), "1", 5)).toBe(2);
+    // dvojkami: (35 + 10n)/(10 + 5n) ≤ 2,5 → 35 + 10n ≤ 25 + 12,5n → n ≥ 4
+    expect(marksNeeded(marks, finalGradeLimit(2), "2", 5)).toBe(4);
+  });
+  it("horší známkou než cíl to nejde", () => expect(marksNeeded(marks, finalGradeLimit(2), "3", 5)).toBeNull());
+  it("už teď stačí → 0", () => expect(marksNeeded(marks, finalGradeLimit(4), "1", 1)).toBe(0));
+  it("bez známek stačí jedna", () => expect(marksNeeded([], finalGradeLimit(1), "1", 3)).toBe(1));
 });

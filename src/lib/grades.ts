@@ -161,6 +161,35 @@ export function requiredMark(marks: CalcMark[], target: number, weight: number):
   return found ?? "impossible";
 }
 
+/**
+ * Nejvyšší průměr, se kterým student dostane danou známku na vysvědčení
+ * (1,00–1,50 = 1; 1,51–2,50 = 2 …).
+ */
+export function finalGradeLimit(grade: number): number {
+  return grade + 0.5;
+}
+
+/**
+ * Kolik známek `mark` s váhou `weight` je potřeba přidat, aby průměr
+ * byl nejvýš `target`. 0 = už teď stačí, null = touto známkou to nejde
+ * (nebo by jich bylo víc než `max`).
+ */
+export function marksNeeded(marks: CalcMark[], target: number, mark: string, weight: number, max = 50): number | null {
+  const w = weight > 0 ? weight : 1;
+  const v = markValue(mark);
+  if (v === null) return null;
+  const now = weightedAverage(marks);
+  if (now !== null && now <= target + 1e-9) return 0;
+  if (v > target + 1e-9) return null;
+  const added: CalcMark[] = [];
+  for (let n = 1; n <= max; n++) {
+    added.push({ mark, weight: w });
+    const avg = weightedAverage([...marks, ...added]);
+    if (avg !== null && avg <= target + 1e-9) return n;
+  }
+  return null;
+}
+
 /** Průměr k zobrazení: 1,67 */
 export function formatAverage(v: number | null): string {
   return v === null ? "–" : v.toFixed(2).replace(".", ",");

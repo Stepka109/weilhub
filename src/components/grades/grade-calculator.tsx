@@ -7,7 +7,9 @@ import { Field, Select } from "@/components/ui/form-controls";
 import { GradeChip } from "@/components/grades/grade-chip";
 import {
   CALC_MARKS,
+  finalGradeLimit,
   formatAverage,
+  marksNeeded,
   requiredMark,
   weightedAverage,
   type CalcMark,
@@ -21,7 +23,24 @@ export interface CalcSubject {
 }
 
 const WEIGHTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const TARGETS = [1.5, 2, 2.5, 3, 3.5, 4, 4.5];
+const FINAL_GRADES = [1, 2, 3, 4];
+/** Známky, které se v přehledu „kolik jich potřebuju“ nabízejí */
+const PLAN_MARKS = ["1", "1-", "2", "2-", "3", "3-", "4"];
+const GRADE_WORD: Record<string, string> = {
+  "1": "jednička",
+  "1-": "jednička s mínusem",
+  "2": "dvojka",
+  "2-": "dvojka s mínusem",
+  "3": "trojka",
+  "3-": "trojka s mínusem",
+  "4": "čtyřka",
+};
+
+/** Výsledná známka podle průměru (do 1,50 = 1 …) */
+function gradeFor(avg: number | null): number | null {
+  if (avg === null) return null;
+  return Math.min(5, Math.max(1, Math.ceil(avg - 0.5 - 1e-9)));
+}
 
 /** Nejčastější váha známek předmětu – výchozí pro novou známku. */
 function usualWeight(marks: CalcMark[]): number {
@@ -46,7 +65,7 @@ export function GradeCalculator({ subjects }: { subjects: CalcSubject[] }) {
   const [extra, setExtra] = React.useState<CalcMark[]>([]);
   const [newMark, setNewMark] = React.useState("1");
   const [newWeight, setNewWeight] = React.useState(defaultWeight);
-  const [target, setTarget] = React.useState(2);
+  const [goal, setGoal] = React.useState(1);
   const [targetWeight, setTargetWeight] = React.useState(defaultWeight);
 
   if (!subject) return null;
@@ -64,7 +83,22 @@ export function GradeCalculator({ subjects }: { subjects: CalcSubject[] }) {
   const after = weightedAverage([...subject.marks, ...extra]);
   const diff = now !== null && after !== null ? after - now : 0;
   const base = [...subject.marks, ...extra];
+  const target = finalGradeLimit(goal);
   const need = requiredMark(base, target, targetWeight);
+  const baseAvg = weightedAverage(base);
+  const already = baseAvg !== null && baseAvg <= target + 1e-9;
+  // Kolik známek s vybranou vahou je potřeba (jen ty, kterými se cíl dá splnit)
+  const plan = PLAN_MARKS.map((mark) => {
+    const n = marksNeeded(base, target, mark, targetWeight);
+    const avg =
+      n && n > 0
+        ? weightedAverage([
+            ...base,
+            ...Array.from({ length: n }, () => ({ mark, weight: targetWeight })),
+          ])
+        : null;
+    return { mark, n, avg };
+  }).filter((p) => p.n !== null && p.n > 0);
 
   return (
     <div className="space-y-4">
@@ -186,27 +220,27 @@ export function GradeCalculator({ subjects }: { subjects: CalcSubject[] }) {
         </div>
       </section>
 
-      {/* Jakou známku potřebuju */}
+      {/* Co potřebuju na vysvědčení */}
       <section className="rounded-card border border-line bg-card p-4 sm:p-5">
         <h3 className="flex items-center gap-2 font-semibold text-ink">
           <Target className="size-[18px] text-muted" aria-hidden />
-          Co potřebuju na průměr
+          Co potřebuju na vysvědčení
         </h3>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <Field label="Chci průměr nejvýš" htmlFor="calc-target" className="w-40">
+          <Field label="Chci dostat" htmlFor="calc-goal" className="w-44">
             <Select
-              id="calc-target"
-              value={target}
-              onChange={(e) => setTarget(Number(e.target.value))}
+              id="calc-goal"
+              value={goal}
+              onChange={(e) => setGoal(Number(e.target.value))}
             >
-              {TARGETS.map((t) => (
-                <option key={t} value={t}>
-                  {formatAverage(t)}
+              {FINAL_GRADES.map((g) => (
+                <option key={g} value={g}>
+                  {g} (průměr do {formatAverage(finalGradeLimit(g))})
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Váha testu" htmlFor="calc-tweight" className="w-24">
+          <Field label="Váha známek" htmlFor="calc-tweight" className="w-28">
             <Select
               id="calc-tweight"
               value={targetWeight}
@@ -220,27 +254,71 @@ export function GradeCalculator({ subjects }: { subjects: CalcSubject[] }) {
             </Select>
           </Field>
         </div>
-        <p
-          className="mt-4 flex items-center gap-3 rounded-2xl bg-bg px-4 py-3 text-ink"
-          aria-live="polite"
-        >
-          {need === "any" ? (
-            <>Průměr {formatAverage(target)} udržíš s jakoukoli známkou.</>
-          ) : need === "impossible" ? (
-            <>
-              Na průměr {formatAverage(target)} jedna známka s vahou{" "}
-              {targetWeight} nestačí ani jako jednička.
-            </>
+
+        <div aria-live="polite" className="mt-4">
+          {already ? (
+            <div className="rounded-2xl bg-[#d5f5e3] px-4 py-3 text-[#0d6b3f] dark:bg-[#0d6b3f]/25 dark:text-[#8ee0b5]">
+              <p className="font-semibold">
+                Na {goal} to teď máš (průměr {formatAverage(baseAvg)}).
+              </p>
+              <p className="mt-0.5 text-sm">
+                {need === "any"
+                  ? "Udržíš to s jakoukoli další známkou s vahou " + targetWeight + "."
+                  : need === "impossible"
+                    ? ""
+                    : `Další známka s vahou ${targetWeight} nesmí být horší než ${need}.`}
+              </p>
+            </div>
+          ) : plan.length === 0 ? (
+            <p className="rounded-2xl bg-[#ffd9df] px-4 py-3 text-[#b42343] dark:bg-[#b42343]/25 dark:text-[#f5a3b3]">
+              Na {goal} to se známkami s vahou {targetWeight} už nedáš ani
+              samými jedničkami. Zkus vyšší váhu.
+            </p>
           ) : (
             <>
-              <GradeChip mark={need} size="md" />
-              <span>
-                Potřebuješ <strong>{need}</strong> nebo lepší (váha{" "}
-                {targetWeight}).
-              </span>
+              <p className="text-sm text-slate-ink">
+                {baseAvg === null ? (
+                  <>Zatím nemáš žádné známky.</>
+                ) : (
+                  <>
+                    Teď máš průměr <strong>{formatAverage(baseAvg)}</strong> (na{" "}
+                    {gradeFor(baseAvg)}).
+                  </>
+                )}{" "}
+                Na{" "}
+                <strong>{goal}</strong> potřebuješ s vahou {targetWeight}:
+              </p>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {plan.map((p, i) => (
+                  <li
+                    key={p.mark}
+                    className={cn(
+                      "flex items-center gap-3 rounded-2xl border px-3 py-2.5",
+                      i === 0 ? "border-ink/20 bg-bg" : "border-line bg-bg/60",
+                    )}
+                  >
+                    <span className="min-w-12 font-display text-2xl font-bold text-ink tabular-nums">
+                      {p.n}×
+                    </span>
+                    <GradeChip mark={p.mark} weight={targetWeight} size="md" />
+                    <span className="min-w-0 text-sm">
+                      <span className="block font-semibold text-ink">
+                        {GRADE_WORD[p.mark]}
+                      </span>
+                      <span className="block text-muted">
+                        průměr pak {formatAverage(p.avg)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">
+                Počet znamená, kolik takových známek za sebou bys musel dostat
+                (žádná horší mezi nimi).
+              </p>
             </>
           )}
-        </p>
+        </div>
         {extra.length > 0 && (
           <p className="mt-2 text-xs text-muted">
             Počítá i se známkami přidanými nahoře.
@@ -250,7 +328,7 @@ export function GradeCalculator({ subjects }: { subjects: CalcSubject[] }) {
 
       <p className="text-xs text-muted">
         Počítá se vážený průměr jako v Bakalářích (2- = 2,5). Body a slovní
-        hodnocení se nepočítají. Nic se neukládá.
+        hodnocení se nepočítají. Známka na vysvědčení podle průměru: do 1,50 = 1, do 2,50 = 2 atd. – konečné rozhodnutí je na vyučujícím. Nic se neukládá.
       </p>
     </div>
   );
