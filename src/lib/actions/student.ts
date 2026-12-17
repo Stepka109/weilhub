@@ -108,6 +108,7 @@ const prefsSchema = z.object({
   compactLists: z.boolean().optional(),
   studyGroup: z.enum(["S1", "S2"]).nullable().optional(),
   newsSeen: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  betaWelcomeSeen: z.literal(true).optional(),
   dashboard: z
     .object({
       tiles: z.array(z.enum(DASHBOARD_KEYS.tiles as [string, ...string[]])).max(30).optional(),

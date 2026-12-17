@@ -28,6 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
         role: user.profile.role,
         newsSeen: user.profile.preferences?.newsSeen,
         canSwitchLook: viaMain,
+        betaWelcomeSeen: user.profile.preferences?.betaWelcomeSeen === true,
       }}
       unread={unread}
     >

@@ -26,6 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { BetaWelcome } from "./beta-welcome";
 import { SearchDialog } from "./search-dialog";
 import { UserAvatar } from "./user-avatar";
 import { MOBILE_PRIMARY, PORTAL_NAV, isActive } from "./nav-items";
@@ -43,6 +44,8 @@ interface ShellUser {
   supporter?: boolean;
   /** Tester na weilhub.cz: přepnutí na starý vzhled */
   canSwitchLook?: boolean;
+  /** Tester už viděl uvítání nového vzhledu */
+  betaWelcomeSeen?: boolean;
 }
 
 const ROLE_LABEL: Record<AppRole, string> = {
@@ -165,6 +168,7 @@ export function AppShell({
 
           <div className="flex items-center gap-0.5">
             <WhatsNew seen={user.newsSeen} />
+            {user.canSwitchLook && <BetaWelcome seen={user.betaWelcomeSeen} />}
             <Link
               href="/zpetna-vazba"
               className={cn(BAR_BUTTON, "max-sm:hidden")}
