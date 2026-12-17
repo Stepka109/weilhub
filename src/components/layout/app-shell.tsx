@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeftRight,
   Bell,
   ChevronDown,
   HeartHandshake,
@@ -40,6 +41,8 @@ interface ShellUser {
   /** Poslední odkliknuté novinky (ikonka „i“ v liště) */
   newsSeen?: string;
   supporter?: boolean;
+  /** Tester na weilhub.cz: přepnutí na starý vzhled */
+  canSwitchLook?: boolean;
 }
 
 const ROLE_LABEL: Record<AppRole, string> = {
@@ -241,6 +244,14 @@ export function AppShell({
                     <HeartHandshake /> Podpořit projekt
                   </Link>
                 </DropdownMenuItem>
+                {user.canSwitchLook && (
+                  <DropdownMenuItem asChild>
+                    {/* Obyčejný odkaz: přepnutí řeší ostrý web, ne klientská navigace */}
+                    <a href="/beta-vypnout">
+                      <ArrowLeftRight /> Přepnout na starý vzhled
+                    </a>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem destructive onSelect={() => void signOut()}>
                   <LogOut /> Odhlásit se

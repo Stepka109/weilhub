@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { AppShell } from "@/components/layout/app-shell";
 import { SetupRequired } from "@/components/layout/setup-required";
@@ -6,6 +7,7 @@ import { getUnreadCount } from "@/lib/data/portal";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { shareActive } from "@/lib/share";
 import { formatDateTime } from "@/lib/dates";
+import { BETA_HOP_HEADER } from "@/lib/beta-route";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   // Vždy vykreslovat až při požadavku – konfigurace i relace se čtou za běhu
@@ -14,6 +16,8 @@ export default async function PortalLayout({ children }: { children: React.React
   const user = await requireUser();
   const unread = await getUnreadCount(user.id);
   const share = await shareActive();
+  // Otevřeno přes weilhub.cz jako tester – jde přepnout na starý vzhled
+  const viaMain = (await headers()).has(BETA_HOP_HEADER);
 
   return (
     <AppShell
@@ -23,6 +27,7 @@ export default async function PortalLayout({ children }: { children: React.React
         supporter: !!user.profile.supporter_since,
         role: user.profile.role,
         newsSeen: user.profile.preferences?.newsSeen,
+        canSwitchLook: viaMain,
       }}
       unread={unread}
     >

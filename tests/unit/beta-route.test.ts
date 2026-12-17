@@ -22,10 +22,12 @@ describe("testovací verze přes weilhub.cz", () => {
     expect(res.headers.get("x-middleware-rewrite")).toBe("https://beta.example.app/rozvrh?tyden=2026-12-14");
   });
 
-  it("/beta-vypnout nastaví návrat na den, /beta-zapnout smaže příznak", () => {
+  it("/beta-vypnout zapamatuje starý vzhled, /beta-zapnout smaže příznak", () => {
     const off = betaSwitch(new NextRequest("https://weilhub.cz/beta-vypnout"))!;
     expect(off.headers.get("location")).toBe("/");
     expect(off.cookies.get("wh_beta")?.value).toBe("0");
+    expect(off.cookies.get("wh_beta")?.maxAge).toBe(60 * 60 * 24 * 365);
+    expect(off.cookies.get("wh_beta_chk")?.value).toBe("off");
     const on = betaSwitch(new NextRequest("https://weilhub.cz/beta-zapnout"))!;
     expect(on.cookies.get("wh_beta")?.value).toBe("");
     expect(betaSwitch(new NextRequest("https://weilhub.cz/"))).toBeNull();

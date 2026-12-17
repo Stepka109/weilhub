@@ -29,14 +29,14 @@ export default async function SettingsPage() {
         <section className="mb-6 flex flex-col gap-3 rounded-card border border-line bg-card p-4 sm:flex-row sm:items-center">
           <FlaskConical className="size-5 shrink-0 text-muted max-sm:hidden" aria-hidden />
           <p className="min-w-0 flex-1 text-sm text-slate-ink">
-            <span className="block font-semibold text-ink">Používáš testovací verzi WeilHubu</span>
-            Kdyby ti něco nefungovalo, můžeš se na den vrátit k běžné verzi.
+            <span className="block font-semibold text-ink">Máš nový vzhled WeilHubu</span>
+            Jako tester můžeš kdykoli přepnout na starý vzhled a zase zpět. Volba se pamatuje.
           </p>
           <a
             href="/beta-vypnout"
             className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-bg"
           >
-            Přepnout na běžnou verzi
+            Přepnout na starý vzhled
           </a>
         </section>
       )}
