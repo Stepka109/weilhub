@@ -1,6 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { BETA_CHECK_COOKIE, BETA_COOKIE } from "@/lib/beta-route";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -117,6 +118,10 @@ export async function signUp(input: z.input<typeof registerSchema>): Promise<Act
 }
 
 export async function signOut() {
+  // Testovací verze: příští přihlášení se ověří znovu (může jít o jiný účet)
+  const store = await cookies();
+  store.delete(BETA_COOKIE);
+  store.delete(BETA_CHECK_COOKIE);
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
