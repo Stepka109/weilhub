@@ -24,7 +24,7 @@ describe("testovací verze přes weilhub.cz", () => {
 
   it("/beta-vypnout zapamatuje starý vzhled, /beta-zapnout smaže příznak", () => {
     const off = betaSwitch(new NextRequest("https://weilhub.cz/beta-vypnout"))!;
-    expect(off.headers.get("location")).toBe("/");
+    expect(off.headers.get("location")).toBe("https://weilhub.cz/");
     expect(off.cookies.get("wh_beta")?.value).toBe("0");
     expect(off.cookies.get("wh_beta")?.maxAge).toBe(60 * 60 * 24 * 365);
     expect(off.cookies.get("wh_beta_chk")?.value).toBe("off");
@@ -33,9 +33,9 @@ describe("testovací verze přes weilhub.cz", () => {
     expect(betaSwitch(new NextRequest("https://weilhub.cz/"))).toBeNull();
   });
 
-  it("přesměrování přes ostrý web zůstává relativní", () => {
-    const via = new NextRequest("https://beta.example.app/admin", { headers: { "x-wh-beta": "1" } });
-    expect(redirectPath(via, "/prihlaseni").headers.get("location")).toBe("/prihlaseni");
+  it("přesměrování přes ostrý web míří na ostrou adresu", () => {
+    const via = new NextRequest("https://beta.example.app/admin", { headers: { "x-wh-beta": "https://weilhub.cz" } });
+    expect(redirectPath(via, "/prihlaseni").headers.get("location")).toBe("https://weilhub.cz/prihlaseni");
     const direct = new NextRequest("https://beta.example.app/admin");
     expect(redirectPath(direct, "/prihlaseni").headers.get("location")).toBe("https://beta.example.app/prihlaseni");
   });
