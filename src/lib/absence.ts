@@ -38,6 +38,12 @@ export interface AbsenceSubject {
   ratio: number;
 }
 
+/**
+ * Hranice absence v předmětu, kterou WeilHub ukazuje (30 %). Platí místo
+ * hranice z Bakalářů; nad ní hrozí, že student nebude klasifikován.
+ */
+export const ABSENCE_LIMIT = 0.3;
+
 export interface AbsenceSnapshot {
   /** Hranice podílu zameškaných hodin (0–1), nad kterou hrozí neklasifikace */
   threshold: number | null;

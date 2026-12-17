@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { getGradesLink, getMyAbsence } from "@/lib/data/grades";
 import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import type { AbsenceDay } from "@/lib/absence";
+import { ABSENCE_LIMIT, type AbsenceDay } from "@/lib/absence";
 
 export const metadata = { title: "Absence" };
 
@@ -86,7 +86,9 @@ export default async function AbsencePage() {
     );
   }
 
-  const { totals, subjects, days, threshold } = snap.data;
+  const { totals, subjects, days } = snap.data;
+  // Pevná hranice WeilHubu (ne ta z Bakalářů)
+  const threshold: number | null = ABSENCE_LIMIT;
   const stats = KINDS.filter((k) => k.key === "ok" || k.key === "unsolved" || k.key === "missed" || totals[k.key] > 0);
   const maxRatio = Math.max(threshold ?? 0, ...subjects.map((s) => s.ratio), 0.01);
 
