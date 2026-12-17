@@ -880,3 +880,17 @@ describe("známky", () => {
   });
 
 });
+
+describe("testeři nové verze", () => {
+  it("příznak testera smí nastavit jen admin, student si ho nedá sám", async () => {
+    await asUser(db, studentId);
+    await expect(db.query("update public.profiles set beta_tester = true where id = $1", [studentId])).rejects.toThrow();
+    await asUser(db, editorId);
+    await expect(db.query("update public.profiles set beta_tester = true where id = $1", [editorId])).rejects.toThrow();
+    await asUser(db, adminId);
+    await db.query("update public.profiles set beta_tester = true where id = $1", [studentId]);
+    await asSuperuser(db);
+    const r = await db.query<{ beta_tester: boolean }>("select beta_tester from public.profiles where id = $1", [studentId]);
+    expect(r.rows[0].beta_tester).toBe(true);
+  });
+});

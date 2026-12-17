@@ -6,6 +6,7 @@ import {
   Ban,
   Check,
   CircleCheck,
+  FlaskConical,
   Copy,
   Info,
   MoreHorizontal,
@@ -311,7 +312,14 @@ export function UsersManager({
                   </span>
                 </Td>
                 <Td>
-                  <Badge tone={ROLE[u.role].tone}>{ROLE[u.role].label}</Badge>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={ROLE[u.role].tone}>{ROLE[u.role].label}</Badge>
+                    {u.beta_tester && (
+                      <Badge tone="lavender">
+                        <FlaskConical className="size-3" aria-hidden /> Tester
+                      </Badge>
+                    )}
+                  </span>
                 </Td>
                 <Td>
                   <Badge tone={STATUS[u.status].tone}>
@@ -375,6 +383,24 @@ export function UsersManager({
                           </DropdownMenuItem>
                         ),
                       )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          run(() =>
+                            updateUserAccess(u.id, {
+                              beta_tester: !u.beta_tester,
+                            }),
+                          )
+                        }
+                      >
+                        <FlaskConical />{" "}
+                        {u.beta_tester
+                          ? "Vypnout testování nové verze"
+                          : "Testovat novou verzi"}
+                        {u.beta_tester && (
+                          <CircleCheck className="ml-auto text-primary!" />
+                        )}
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {u.status !== "approved" && (
                         <DropdownMenuItem

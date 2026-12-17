@@ -60,7 +60,7 @@ export async function createTestDb(options: { seed?: boolean } = {}): Promise<Db
     grant select, insert, delete on all tables in schema public to authenticated;
     grant update on all tables in schema public to authenticated;
     revoke update on public.profiles from authenticated;
-    grant update (display_name, avatar_path, preferences, role, status) on public.profiles to authenticated;
+    grant update (display_name, avatar_path, preferences, role, status, beta_tester) on public.profiles to authenticated;
     grant usage on all sequences in schema public to authenticated;
   `);
 

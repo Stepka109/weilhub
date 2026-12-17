@@ -16,12 +16,13 @@ const STATUSES: AccountStatus[] = ["pending", "approved", "blocked"];
  */
 export async function updateUserAccess(
   userId: string,
-  changes: { role?: AppRole; status?: AccountStatus },
+  changes: { role?: AppRole; status?: AccountStatus; beta_tester?: boolean },
 ): Promise<ActionResult> {
   return withRole("admin", async ({ supabase, user }) => {
     if (!idSchema.safeParse(userId).success) return { ok: false, error: "Neplatný uživatel." };
     if (changes.role && !ROLES.includes(changes.role)) return { ok: false, error: "Neplatná role." };
     if (changes.status && !STATUSES.includes(changes.status)) return { ok: false, error: "Neplatný stav." };
+    if (changes.beta_tester !== undefined && typeof changes.beta_tester !== "boolean") return { ok: false, error: "Neplatná hodnota." };
     if (userId === user.id && (changes.status === "blocked" || (changes.role && changes.role !== "admin"))) {
       return { ok: false, error: "Vlastní administrátorský účet nelze omezit. Požádejte jiného administrátora." };
     }
@@ -32,7 +33,15 @@ export async function updateUserAccess(
     if (error) return { ok: false, error: dbErrorMessage(error) };
     if (!count) return { ok: false, error: "Uživatel nebyl nalezen." };
     revalidateAll();
-    return { ok: true, message: "Oprávnění bylo změněno." };
+    return {
+      ok: true,
+      message:
+        changes.beta_tester === undefined
+          ? "Oprávnění bylo změněno."
+          : changes.beta_tester
+            ? "Uživatel může testovat novou verzi."
+            : "Uživatel už novou verzi testovat nemůže.",
+    };
   });
 }
 
