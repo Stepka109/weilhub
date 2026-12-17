@@ -342,7 +342,6 @@ export function UsersManager({
                         size="icon-sm"
                         aria-label={`Akce pro ${u.display_name}`}
                         className="mt-2 md:mt-0"
-                        disabled={u.id === meId}
                       >
                         <MoreHorizontal />
                       </Button>
@@ -353,7 +352,7 @@ export function UsersManager({
                         (r) => (
                           <DropdownMenuItem
                             key={r}
-                            disabled={u.role === r}
+                            disabled={u.role === r || u.id === meId}
                             onSelect={() =>
                               r === "admin"
                                 ? ask({
@@ -402,7 +401,7 @@ export function UsersManager({
                         )}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      {u.status !== "approved" && (
+                      {u.id !== meId && u.status !== "approved" && (
                         <DropdownMenuItem
                           onSelect={() =>
                             run(() =>
@@ -413,7 +412,7 @@ export function UsersManager({
                           <Check /> Schválit účet
                         </DropdownMenuItem>
                       )}
-                      {u.status !== "blocked" && (
+                      {u.id !== meId && u.status !== "blocked" && (
                         <DropdownMenuItem
                           onSelect={() =>
                             run(() =>
@@ -424,7 +423,7 @@ export function UsersManager({
                           <Ban /> Zablokovat
                         </DropdownMenuItem>
                       )}
-                      {emailsAvailable && (
+                      {emailsAvailable && u.id !== meId && (
                         <DropdownMenuItem
                           destructive
                           onSelect={() =>

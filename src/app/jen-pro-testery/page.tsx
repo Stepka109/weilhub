@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ArrowRight, FlaskConical, LogOut } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getSessionUser } from "@/lib/auth";
 import { signOut } from "@/lib/actions/auth";
 import { betaGateOn, canUseBeta } from "@/lib/beta";
+import { BETA_HOP_HEADER } from "@/lib/beta-route";
 
 export const metadata = { title: "Jen pro testery" };
 
@@ -15,6 +17,8 @@ export default async function BetaOnlyPage() {
   const user = await getSessionUser();
   if (!user) redirect("/prihlaseni");
   if (!betaGateOn() || canUseBeta(user.profile)) redirect("/");
+  // Přišel přes weilhub.cz → vrátit na běžnou verzi tam, jinak odkaz na weilhub.cz
+  const viaMain = (await headers()).has(BETA_HOP_HEADER);
 
   return (
     <main className="grid min-h-dvh place-items-center px-4">
@@ -30,7 +34,7 @@ export default async function BetaOnlyPage() {
         </p>
         <div className="mt-8 flex flex-col items-center gap-3">
           <Button asChild>
-            <a href="https://weilhub.cz">
+            <a href={viaMain ? "/beta-vypnout" : "https://weilhub.cz"}>
               Přejít na WeilHub <ArrowRight aria-hidden />
             </a>
           </Button>

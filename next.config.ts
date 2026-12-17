@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     // Poznámky s kresbami perem mohou mít víc než výchozí 1 MB (Vercel dovolí max. 4,5 MB)
-    serverActions: { bodySizeLimit: "4mb" },
+    serverActions: {
+      bodySizeLimit: "4mb",
+      // Testovací verze běží i přes weilhub.cz (přesměrování z ostrého webu)
+      allowedOrigins: ["weilhub.cz", "www.weilhub.cz"],
+    },
   },
   turbopack: {
     rules: {

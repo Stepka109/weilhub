@@ -1,5 +1,6 @@
 "use server";
 
+import { BETA_CHECK_COOKIE, BETA_COOKIE } from "@/lib/beta-route";
 import { cookies, headers } from "next/headers";
 import { SHARE_COOKIE } from "@/lib/share-cookie";
 import { redirect } from "next/navigation";
@@ -119,6 +120,9 @@ export async function signUp(input: z.input<typeof registerSchema>): Promise<Act
 
 export async function signOut() {
   const store = await cookies();
+  // Testovací verze: příští přihlášení se ověří znovu (může jít o jiný účet)
+  store.delete(BETA_COOKIE);
+  store.delete(BETA_CHECK_COOKIE);
   if (store.get(SHARE_COOKIE)) {
     store.delete(SHARE_COOKIE);
     redirect("/prihlaseni");
