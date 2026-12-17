@@ -67,6 +67,8 @@ import { getGradesLink, getMyGrades } from "@/lib/data/grades";
 import { getMyStudySessions } from "@/lib/data/study";
 import { getMyMakeups } from "@/lib/data/makeup";
 import { MakeupNotice } from "@/components/portal/makeup-notice";
+import { DayHighlights } from "@/components/portal/day-highlights";
+import { dayHighlights } from "@/lib/day-highlights";
 import { formatStudy, summarizeStudy } from "@/lib/study";
 import { gradesConfigured, scheduleGradesSync } from "@/lib/grades-sync";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
@@ -92,6 +94,7 @@ export default async function DashboardPage() {
     gradesLink,
     studySessions,
     makeups,
+    openAssignments,
   ] = await Promise.all([
     // Nesplněné úkoly včetně těch po termínu (za poslední 2 týdny)
     getAssignments(user.id, {
@@ -117,6 +120,8 @@ export default async function DashboardPage() {
     getMyStudySessions().catch(() => []),
     // Testy k dopsání po absenci (jen s propojenými Bakaláři)
     gradesOn ? getMyMakeups().catch(() => []) : Promise.resolve([]),
+    // Nesplněné úkoly od dneška (pro pruh „co se dnes děje“)
+    getAssignments(user.id, { from: today, onlyOpen: true, group }),
   ]);
   const study = summarizeStudy(studySessions);
   // Známky: obnoví se po odeslání stránky (vlastní + pár dalších kvůli upozorněním)
@@ -136,6 +141,22 @@ export default async function DashboardPage() {
       : `${WEEKDAYS[schoolDay.row.day - 1]} ${formatDate(shownDay, "d. M.")}`;
   const dayLessonsShown = schoolDay?.lessons ?? [];
   const todayLessons = isToday ? dayLessonsShown : [];
+  const makeupLessons = new Set(
+    makeups.flatMap((m) =>
+      m.kind === "makeup" && m.lesson?.date === shownDay ? [m.lesson.lesson] : [],
+    ),
+  );
+  // Co se ten den děje: testy, úkoly, odpadlé hodiny, suplování, akce
+  const highlights = dayHighlights({
+    date: shownDay,
+    nowMin: isToday ? nowMinutes() : -1,
+    lessons: dayLessonsShown,
+    dayOverride: schoolDay?.row.dayOverride ?? null,
+    exams,
+    assignments: openAssignments,
+    events: upcoming,
+    makeupLessons,
+  });
   const upcomingIds = new Set(upcoming.map((a) => a.id));
   const pinned = announcements.filter((a) => a.pinned);
   const firstName = vocative(user.profile.display_name.split(" ")[0]);
@@ -156,15 +177,7 @@ export default async function DashboardPage() {
         icon={CalendarDays}
       >
         <TodayTimetable
-          makeupLessons={
-            new Set(
-              makeups.flatMap((m) =>
-                m.kind === "makeup" && m.lesson?.date === shownDay
-                  ? [m.lesson.lesson]
-                  : [],
-              ),
-            )
-          }
+          makeupLessons={makeupLessons}
           lessons={dayLessonsShown}
           dayOverride={schoolDay?.row.dayOverride ?? null}
           nowMin={isToday ? nowMinutes() : -1}
@@ -434,6 +447,7 @@ export default async function DashboardPage() {
         <div className="min-w-0 flex-1 space-y-4">
           {/* Důležité: dopisování testů, nehlasovaná hlasování a připnutá oznámení */}
           <MakeupNotice states={makeups} />
+          <DayHighlights items={highlights} dayLabel={dayTitle} />
           {pendingPolls.map((p) => (
             <PollCard key={p.id} poll={p} highlight />
           ))}
