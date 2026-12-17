@@ -39,7 +39,9 @@ export const viewport: Viewport = {
         { media: "(prefers-color-scheme: light)", color: "#1B3A6B" },
         { media: "(prefers-color-scheme: dark)", color: "#0D1626" },
       ]
-    : "#1B3A6B",
+    : isChristmasSeason()
+      ? "#14532d"
+      : "#1B3A6B",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

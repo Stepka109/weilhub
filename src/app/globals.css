@@ -484,18 +484,97 @@ li:has([data-completing]) { animation: wh-completing 3s ease-in forwards; }
 
 /* ==========================================================================
    Vánoční vzhled (1. 12. – 6. 1., třída .xmas na <html> – lib/xmas.ts):
-   hlavní tlačítka červená, vedlejší zelená. Jen jemně, zbytek beze změny.
+   všechny barvy kromě bílé, černé a šedé jsou vánoční červená a zelená.
    ========================================================================== */
 html.xmas {
+  /* Hlavní akční barva: červená; lišta a nadpisy: tmavě zelená */
   --wh-blue: #c0262d;
   --wh-blue-hover: #9e1d23;
+  --wh-navy: #14532d;
   --wh-light-blue: #e2f3e6;
   --wh-primary-soft-hover: #cdead5;
-  --wh-shadow-primary: 0 6px 16px -6px rgba(192, 38, 45, 0.5);
+  --wh-bg: #f5f7f4;
+  --wh-text: #17271c;
+  --wh-muted: #5f6a62;
+  --wh-border: #e1e9e2;
+  --wh-border-strong: #c9d8cc;
+  --wh-placeholder: #8b958d;
+  --wh-skeleton: #e6ede7;
+  --wh-switch-off: #d3ddd5;
+  --wh-mint-hover: #c9ebd2;
+
+  /* Doplňkové barvy → zelená */
   --wh-teal: #2e8b47;
   --wh-cyan: #3aa55a;
   --wh-cyan-soft: #e2f3e6;
   --wh-cyan-ink: #1e6b35;
+  --wh-lime: #3aa55a;
+  --wh-lime-soft: #e2f3e6;
+  --wh-lime-ink: #1e6b35;
+  --wh-mint: #dcf2e2;
+  --wh-mint-ink: #1e6b35;
+  --wh-sky: #dcf2e2;
+  --wh-sky-ink: #166534;
+  --wh-slate: #eef3ef;
+  --wh-slate-ink: #3c4a40;
+
+  /* Pastelové barvy → červená */
+  --wh-yellow: #fde3e1;
+  --wh-yellow-ink: #9e1d23;
+  --wh-lavender: #fbe4e6;
+  --wh-lavender-ink: #a41f2e;
+  --wh-red: #fde0e2;
+  --wh-red-ink: #b4232b;
+  --wh-orange: #fde2dc;
+  --wh-orange-ink: #b3261e;
+
+  --wh-shadow-card: 0 1px 2px rgba(20, 83, 45, 0.04), 0 8px 24px -12px rgba(20, 83, 45, 0.1);
+  --wh-shadow-hover: 0 2px 4px rgba(20, 83, 45, 0.05), 0 16px 32px -14px rgba(20, 83, 45, 0.18);
+  --wh-shadow-pop: 0 12px 40px -8px rgba(20, 83, 45, 0.22);
+  --wh-shadow-primary: 0 6px 16px -6px rgba(192, 38, 45, 0.5);
 }
 /* Vedlejší tlačítka a zvýraznění na světle zeleném pozadí – zelený text */
 html.xmas .bg-light-blue.text-primary { color: #1e6b35; }
+
+/* Rozvrh */
+html.xmas .wh-tt {
+  --wh-blue: #c0262d;
+  --wh-navy: #14532d;
+  --wh-light-blue: #e2f3e6;
+  --wh-text: #17271c;
+  --wh-muted: #5f6a62;
+  --wh-border: #e1e9e2;
+  --wh-shadow-card: 0 1px 2px rgba(20, 83, 45, 0.04), 0 8px 24px -12px rgba(20, 83, 45, 0.1);
+  --tt-grid: #dde8df;
+  --tt-cell: #eef6f0;
+  --tt-cell-border: #cbdcce;
+  --tt-today: #fdeceb;
+  --tt-today-ink: #b4232b;
+  --tt-today-cell: #fde3e1;
+  --tt-today-border: #f5b5b0;
+  --tt-now-bg: #fbd3cf;
+  --tt-half-empty: #d9e5db;
+  --tt-outside-a: #f9fbf9;
+  --tt-outside-b: #f1f6f2;
+  --tt-purple: #166534;
+  --tt-orange: #c0262d;
+}
+
+/* Logo a ikony: zelená dlaždice, červená kniha, bílé W */
+html.xmas svg rect[fill="#1B3A6B"] { fill: #14532d; }
+html.xmas svg path[stroke="#8DC63F"] { stroke: #f87171; }
+html.xmas svg path[stroke="#1FC2CA"] { stroke: #ffffff; }
+
+/* Skupiny S1 / S2: zelená a červená */
+html.xmas .bg-\[\#e2f5f2\] { background-color: #e2f3e6; }
+html.xmas .text-\[\#0b7d73\] { color: #1e6b35; }
+html.xmas .bg-\[\#0b7d73\] { background-color: #2e8b47; }
+html.xmas .bg-\[\#ebe8ff\] { background-color: #fde0e2; }
+html.xmas .text-\[\#4b3fd1\] { color: #b4232b; }
+html.xmas .bg-\[\#4b3fd1\] { background-color: #c0262d; }
+
+/* Oranžové zvýraznění (test v rozvrhu, odpočet hodiny) → červená */
+html.xmas .bg-\[\#fff6eb\] { background-color: #fdeceb; }
+html.xmas .hover\:bg-\[\#ffecd4\]:hover { background-color: #fde0e2; }
+html.xmas .border-\[\#ffd29a\] { border-color: #f5b5b0; }
+html.xmas .text-\[\#b45d00\] { color: #b4232b; }
