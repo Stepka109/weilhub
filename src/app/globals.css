@@ -511,3 +511,38 @@ li:has([data-completing]) { animation: wh-completing 3s ease-in forwards; }
   :root:not([data-theme="light"]) .grade-chip.dark-grade-4 { background: #3d2817; color: #ffb784; }
   :root:not([data-theme="light"]) .grade-chip.dark-grade-5 { background: #3f1c25; color: #ff9fb2; }
 }
+
+/* ------------------------------------------------------------------
+ * Úvodní animace (jen telefon, jednou za relaci) – components/brand/splash
+ * ------------------------------------------------------------------ */
+#wh-splash { display: none; }
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  html:not(.wh-no-splash) #wh-splash {
+    position: fixed; inset: 0; z-index: 100;
+    display: grid; place-items: center;
+    background: var(--wh-bg); color: var(--wh-text);
+    pointer-events: none;
+    animation: wh-splash-out 320ms ease-in 900ms forwards;
+  }
+  .wh-splash-inner { display: flex; align-items: center; gap: 12px; }
+  #wh-splash .wh-splash-mark {
+    width: 52px; height: 52px;
+    animation: wh-splash-mark 560ms cubic-bezier(.2, .9, .3, 1.25) both;
+  }
+  .wh-splash-word-wrap { overflow: hidden; display: block; }
+  .wh-splash-word {
+    display: block; height: 30px; width: auto;
+    animation: wh-splash-word 420ms cubic-bezier(.2, .8, .2, 1) 260ms both;
+  }
+}
+@keyframes wh-splash-mark {
+  from { opacity: 0; transform: translateY(36px) scale(.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wh-splash-word {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wh-splash-out {
+  to { opacity: 0; visibility: hidden; }
+}

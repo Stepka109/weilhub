@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow } from "next/font/google";
 import { Toaster } from "sonner";
 import { ServiceWorkerRegistration } from "@/components/layout/sw-register";
+import { Splash, SPLASH_SCRIPT } from "@/components/brand/splash";
 import { DARK_MODE_ENABLED, THEME_SCRIPT } from "@/lib/theme";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -50,8 +51,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-theme={DARK_MODE_ENABLED ? undefined : "light"}
       suppressHydrationWarning
     >
-      <head>{DARK_MODE_ENABLED && <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />}</head>
+      <head>
+        {DARK_MODE_ENABLED && <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
+        <Splash />
         {children}
         <Toaster
           position="top-center"
