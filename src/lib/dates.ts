@@ -88,6 +88,17 @@ export function nowMinutes(now: Date = new Date()): number {
   return (h % 24) * 60 + m;
 }
 
+/**
+ * Už proběhlo? (datum v minulosti, nebo dnes a čas už minul).
+ * Dnešek bez času se bere jako ještě neproběhlý.
+ */
+export function hasPassed(date: string, time: string | null | undefined, today: string = todayIso(), nowMin: number = nowMinutes()): boolean {
+  if (date !== today) return date < today;
+  if (!time) return false;
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m <= nowMin;
+}
+
 /** Pondělí až pátek týdne obsahujícího dané datum. */
 export function schoolWeek(iso: string): string[] {
   const monday = startOfISOWeek(dateOnly(iso));

@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatDate, formatTime, schoolWeek, shiftDate, todayIso, WEEKDAYS } from "@/lib/dates";
+import { formatDate, formatTime, hasPassed, schoolWeek, shiftDate, todayIso, WEEKDAYS } from "@/lib/dates";
 import { notify, pushConfigured } from "@/lib/push";
 import { cycleWeekFor } from "@/lib/timetable";
 
@@ -28,7 +28,8 @@ export function notifyPublished(supabase: SupabaseClient, table: PushTable, id: 
   after(async () => {
     if (table === "exams") {
       const { data: e } = await supabase.from("exams").select("title, exam_date, exam_time, study_group, subject:subjects(name)").eq("id", id).maybeSingle();
-      if (!e) return;
+      // Test připsaný zpětně (už proběhl) – bez upozornění
+      if (!e || hasPassed(e.exam_date, e.exam_time)) return;
       const subject = (e.subject as unknown as { name: string } | null)?.name ?? "Test";
       await notify(
         supabase,
