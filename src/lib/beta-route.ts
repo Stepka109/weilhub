@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export const BETA_COOKIE = "wh_beta"; // "1" = posílat do nové verze, "0" = ne
 export const BETA_CHECK_COOKIE = "wh_beta_chk"; // id uživatele, kontrola platí 10 min
-export const BETA_HOP_HEADER = "x-wh-beta"; // požadavek přišel přes ostrý web
+export const BETA_HOP_HEADER = "x-wh-beta"; // požadavek přišel přes ostrý web (hodnota = jeho adresa)
 export const BETA_CHECK_SECONDS = 600;
 const OLD_LOOK_SECONDS = 60 * 60 * 24 * 365; // tester si zvolil starý vzhled
 
@@ -30,7 +30,7 @@ export function isAssetPath(pathname: string) {
 export function rewriteToBeta(request: NextRequest, target: string) {
   const url = new URL(request.nextUrl.pathname + request.nextUrl.search, target);
   const headers = new Headers(request.headers);
-  headers.set(BETA_HOP_HEADER, "1");
+  headers.set(BETA_HOP_HEADER, request.nextUrl.origin);
   // Ochrana náhledů ve Vercelu: tajný klíč zná jen server ostrého webu
   const bypass = process.env.WH_BETA_BYPASS;
   if (bypass) headers.set("x-vercel-protection-bypass", bypass);
@@ -52,7 +52,8 @@ export function setBetaCookies(response: NextResponse, tester: boolean, userId: 
 export function betaSwitch(request: NextRequest): NextResponse | null {
   const { pathname } = request.nextUrl;
   if (pathname !== "/beta-vypnout" && pathname !== "/beta-zapnout") return null;
-  const response = new NextResponse(null, { status: 307, headers: { Location: "/" } });
+  // Absolutní adresa – relativní Location v proxy Next.js shodí (Internal Server Error)
+  const response = NextResponse.redirect(new URL("/", request.url), 307);
   if (pathname === "/beta-vypnout") {
     response.cookies.set(BETA_COOKIE, "0", { ...COOKIE_BASE, maxAge: OLD_LOOK_SECONDS });
     response.cookies.set(BETA_CHECK_COOKIE, "off", { ...COOKIE_BASE, maxAge: OLD_LOOK_SECONDS });
@@ -64,12 +65,11 @@ export function betaSwitch(request: NextRequest): NextResponse | null {
 }
 
 /**
- * Přesměrování v rámci aplikace. U požadavku přes ostrý web relativně,
+ * Přesměrování v rámci aplikace. U požadavku přes ostrý web na jeho adresu,
  * aby prohlížeč zůstal na weilhub.cz a neodskočil na adresu náhledu.
  */
 export function redirectPath(request: NextRequest, path: string) {
-  if (request.headers.has(BETA_HOP_HEADER)) {
-    return new NextResponse(null, { status: 307, headers: { Location: path } });
-  }
-  return NextResponse.redirect(new URL(path, request.url));
+  const origin = request.headers.get(BETA_HOP_HEADER) ?? "";
+  const base = /^https:\/\/[^/]+$/.test(origin) ? origin : request.url;
+  return NextResponse.redirect(new URL(path, base));
 }
