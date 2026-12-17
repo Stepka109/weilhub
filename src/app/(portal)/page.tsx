@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  TreePine,
   ArrowRight,
   CalendarDays,
   ClipboardCheck,
@@ -16,6 +17,7 @@ import { AnimatedIcon } from "@/components/icons/animated-icon";
 import { DueBadge, MaterialRow, SubjectBadge, SubjectIcon } from "@/components/portal/shared";
 import { CompletionToggle } from "@/components/portal/toggles";
 import { requireUser } from "@/lib/auth";
+import { isChristmasSeason } from "@/lib/xmas";
 import { scheduleBakalariSync } from "@/lib/bakalari-sync";
 import { GroupBadge } from "@/components/portal/group-badge";
 import { getAnnouncements, getPolls, getUpcomingEvents, getAssignments, getExams, getMaterials, getSettings } from "@/lib/data/portal";
@@ -82,6 +84,15 @@ export default async function DashboardPage() {
           <div>
             <p className="text-sm font-medium text-muted">{greetingDate(today)}</p>
             <h1 className="mt-1.5 text-[1.9rem] leading-tight font-bold text-ink sm:text-[2.2rem]">Ahoj, {firstName}!</h1>
+            {isChristmasSeason(today) && (
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#2e8b47]/25 bg-[#e2f3e6] px-3.5 py-1.5 text-sm font-semibold text-[#1e6b35]">
+                <TreePine className="size-4 text-[#2e8b47]" aria-hidden />
+                Přejeme vám krásné Vánoce a šťastný nový rok!
+                <span className="text-[#c0262d]" aria-hidden>
+                  ✦
+                </span>
+              </p>
+            )}
             {settings && (
               <p className="mt-2 text-[0.95rem] text-muted">
                 Třída {settings.class_label} · školní rok {settings.school_year}

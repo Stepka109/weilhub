@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { Toaster } from "sonner";
 import { ServiceWorkerRegistration } from "@/components/layout/sw-register";
+import { isChristmasSeason } from "@/lib/xmas";
 import { DARK_MODE_ENABLED, THEME_SCRIPT } from "@/lib/theme";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // s vypnutým tmavým vzhledem je stránka napevno světlá
     <html
       lang="cs"
-      className={`${inter.variable} ${manrope.variable} antialiased`}
+      className={`${inter.variable} ${manrope.variable} antialiased${isChristmasSeason() ? " xmas" : ""}`}
       data-theme={DARK_MODE_ENABLED ? undefined : "light"}
       suppressHydrationWarning
     >

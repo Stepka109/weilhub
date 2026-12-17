@@ -481,3 +481,21 @@ li:has([data-completing]) { animation: wh-completing 3s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
   li:has([data-completing]) { animation: none; opacity: .6; }
 }
+
+/* ==========================================================================
+   Vánoční vzhled (1. 12. – 6. 1., třída .xmas na <html> – lib/xmas.ts):
+   hlavní tlačítka červená, vedlejší zelená. Jen jemně, zbytek beze změny.
+   ========================================================================== */
+html.xmas {
+  --wh-blue: #c0262d;
+  --wh-blue-hover: #9e1d23;
+  --wh-light-blue: #e2f3e6;
+  --wh-primary-soft-hover: #cdead5;
+  --wh-shadow-primary: 0 6px 16px -6px rgba(192, 38, 45, 0.5);
+  --wh-teal: #2e8b47;
+  --wh-cyan: #3aa55a;
+  --wh-cyan-soft: #e2f3e6;
+  --wh-cyan-ink: #1e6b35;
+}
+/* Vedlejší tlačítka a zvýraznění na světle zeleném pozadí – zelený text */
+html.xmas .bg-light-blue.text-primary { color: #1e6b35; }
