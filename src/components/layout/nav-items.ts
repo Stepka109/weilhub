@@ -1,5 +1,4 @@
 import {
-  Bell,
   BookOpen,
   CalendarDays,
   CalendarRange,
@@ -40,7 +39,6 @@ export const PORTAL_NAV: NavItem[] = [
   { href: "/ukoly", label: "Úkoly", icon: ClipboardCheck, anim: "pop", prefix: true },
   { href: "/rozvrh", label: "Rozvrh", icon: CalendarDays, anim: "bounce", prefix: true },
   { href: "/kalendar", label: "Kalendář", icon: CalendarRange, anim: "pop", prefix: true },
-  { href: "/oznameni", label: "Oznámení", icon: Bell, anim: "bell", prefix: true },
   { href: "/jidelna", label: "Jídelna", icon: UtensilsCrossed, anim: "wiggle", prefix: true },
   { href: "/znamky", label: "Známky", icon: GraduationCap, anim: "pop", prefix: true },
   { href: "/absence", label: "Absence", icon: CalendarX2, anim: "wiggle", prefix: true },

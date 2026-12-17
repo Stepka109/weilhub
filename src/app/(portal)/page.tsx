@@ -165,7 +165,6 @@ export default async function DashboardPage() {
   const counts: Partial<Record<TileKey, number>> = {
     ukoly: assignments.length,
     testy: exams.length,
-    oznameni: pendingPolls.length,
   };
   const news = announcements.filter((a) => !a.pinned && !upcomingIds.has(a.id));
 
