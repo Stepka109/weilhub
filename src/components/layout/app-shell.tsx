@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeftRight,
   Bell,
   ChevronsLeft,
   ChevronsRight,
@@ -42,6 +43,8 @@ export interface ShellUser {
   /** Poslední odkliknuté novinky (ikonka „i“ v liště) */
   newsSeen?: string;
   supporter?: boolean;
+  /** Tester: přepnutí na nový vzhled */
+  canSwitchLook?: boolean;
 }
 
 const ROLE_LABEL: Record<AppRole, string> = { admin: "Administrátor", editor: "Editor", student: "Student" };
@@ -303,6 +306,14 @@ export function AppShell({
                       <Link href="/admin">
                         <ShieldCheck /> Administrace
                       </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {user.canSwitchLook && (
+                    <DropdownMenuItem asChild>
+                      {/* Obyčejný odkaz: přepnutí řeší proxy, ne klientská navigace */}
+                      <a href="/beta-zapnout">
+                        <ArrowLeftRight /> Přepnout na nový vzhled
+                      </a>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />

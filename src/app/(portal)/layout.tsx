@@ -4,6 +4,7 @@ import { SetupRequired } from "@/components/layout/setup-required";
 import { requireUser } from "@/lib/auth";
 import { getUnreadCount } from "@/lib/data/portal";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { betaTarget } from "@/lib/beta-route";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   // Vždy vykreslovat až při požadavku – konfigurace i relace se čtou za běhu
@@ -20,6 +21,8 @@ export default async function PortalLayout({ children }: { children: React.React
         supporter: !!user.profile.supporter_since,
         role: user.profile.role,
         newsSeen: user.profile.preferences?.newsSeen,
+        // Tester, který si zvolil starý vzhled – může se vrátit k novému
+        canSwitchLook: user.profile.beta_tester === true && betaTarget() !== null,
       }}
       unread={unread}
     >

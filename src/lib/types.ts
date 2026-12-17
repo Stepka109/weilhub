@@ -20,6 +20,8 @@ export interface Profile {
   created_at: string;
   /** Datum první podpory projektu (korunka), jinak null */
   supporter_since?: string | null;
+  /** Tester nové verze (migrace 27) */
+  beta_tester?: boolean;
 }
 
 export interface UserPreferences {

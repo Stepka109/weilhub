@@ -13,6 +13,7 @@ export const BETA_COOKIE = "wh_beta"; // "1" = posílat do nové verze, "0" = ne
 export const BETA_CHECK_COOKIE = "wh_beta_chk"; // id uživatele, kontrola platí 10 min
 export const BETA_HOP_HEADER = "x-wh-beta"; // požadavek přišel přes ostrý web
 export const BETA_CHECK_SECONDS = 600;
+const OLD_LOOK_SECONDS = 60 * 60 * 24 * 365; // tester si zvolil starý vzhled
 
 /** Adresa nasazení nové verze – jen na ostrém webu (náhled nikam nepřesměrovává). */
 export function betaTarget(): string | null {
@@ -44,16 +45,17 @@ export function setBetaCookies(response: NextResponse, tester: boolean, userId: 
 }
 
 /**
- * /beta-vypnout – zpět na běžnou verzi (na 1 den), /beta-zapnout – znovu
- * ověřit přístup. Vrací odpověď, nebo null, když nejde o tyto adresy.
+ * Přepínač vzhledu pro testery: /beta-vypnout – starý vzhled (volba se
+ * pamatuje do odhlášení, nejdéle rok), /beta-zapnout – znovu ověřit přístup
+ * a vrátit nový vzhled. Vrací odpověď, nebo null, když nejde o tyto adresy.
  */
 export function betaSwitch(request: NextRequest): NextResponse | null {
   const { pathname } = request.nextUrl;
   if (pathname !== "/beta-vypnout" && pathname !== "/beta-zapnout") return null;
   const response = new NextResponse(null, { status: 307, headers: { Location: "/" } });
   if (pathname === "/beta-vypnout") {
-    response.cookies.set(BETA_COOKIE, "0", { ...COOKIE_BASE, maxAge: 60 * 60 * 24 });
-    response.cookies.set(BETA_CHECK_COOKIE, "off", { ...COOKIE_BASE, maxAge: 60 * 60 * 24 });
+    response.cookies.set(BETA_COOKIE, "0", { ...COOKIE_BASE, maxAge: OLD_LOOK_SECONDS });
+    response.cookies.set(BETA_CHECK_COOKIE, "off", { ...COOKIE_BASE, maxAge: OLD_LOOK_SECONDS });
   } else {
     response.cookies.delete(BETA_COOKIE);
     response.cookies.delete(BETA_CHECK_COOKIE);
