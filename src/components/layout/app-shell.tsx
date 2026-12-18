@@ -106,7 +106,7 @@ export function AppShell({
             className="mr-1 rounded-xl"
             aria-label="WeilHub – domů"
           >
-            <Logo className="[&_.logo-text]:max-[400px]:hidden" />
+            <Logo />
           </Link>
 
           {/* Přepínač sekcí (desktop) – na mobilu je spodní lišta */}
