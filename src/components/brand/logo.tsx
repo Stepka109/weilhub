@@ -1,18 +1,15 @@
 import { cn } from "@/lib/utils";
 
 /*
- * Logo WeilHub 2027: nápis WEILHUB (Wordmark). Symbol knihy (LogoMark)
- * zůstává pro ikonu aplikace a nastavení.
+ * Logo WeilHub 2027: nápis WEILHUB (Wordmark) a ikona aplikace
+ * s písmenem W (AppIcon, také favikona a ikony na plochu).
  */
-export const BOOK =
-  "M88.08 0H26.754C17.876 0 7.947 7.831 7.947 18.31v77.696a3.974 3.974 0 0 0 3.972 3.974s58.666.021 63.357.021a3.974 3.974 0 0 0 3.974-3.974c0-3.581 3.522-8.995 8.83-8.995a3.974 3.974 0 0 0 3.973-3.974V3.974A3.974 3.974 0 0 0 88.08 0M13.907 18.461h59.464V94.04l-59.464-.021zm72.186 62.75c-.846.121-1.654.322-2.428.585V10.265a1.987 1.987 0 0 0-1.986-1.987H24.834a1.987 1.987 0 0 0 0 3.974h54.857v71.673a16 16 0 0 0-2.509 2.375V16.556a1.906 1.906 0 0 0-1.906-1.905H14.564c1.858-5.099 7.344-8.691 12.19-8.691h59.339z";
-
 /*
  * Nápis WEILHUB (2027): vlastní geometrická písmena se „šablonovými“
  * mezerami (E ze tří čar, oddělená příčka H a bříška B). Nakreslené ručně,
  * žádný font. Tahy mají tloušťku 19 v mřížce 651 × 100.
  */
-const WORD_W = [
+export const WORD_W = [
   "M0 0H20.9L47.57 100H26.67Z",
   "M26.67 100H47.57L74.45 42H53.55Z",
   "M53.55 42H74.45L101.33 100H80.43Z",
@@ -41,23 +38,26 @@ export function Wordmark({ className }: { className?: string }) {
   );
 }
 
-/** Symbol (kniha). Přechod barev je stejný jako v návrhu loga. */
-export function LogoMark({ className, title }: { className?: string; title?: string }) {
+/** Barvy ikony aplikace: tmavá (varianta A) a světlá (varianta C). */
+export const ICON_COLORS = {
+  dark: { bg: "#0f2020", fg: "#ffffff" },
+  light: { bg: "#eef3f2", fg: "#0f2020" },
+} as const;
+
+/**
+ * Ikona aplikace: písmeno W z nápisu ve čtverci se zaoblenými rohy
+ * (mřížka 246 × 246, W 128 × 100 uprostřed).
+ */
+export function AppIcon({ className, tone = "dark" }: { className?: string; tone?: keyof typeof ICON_COLORS }) {
+  const c = ICON_COLORS[tone];
   return (
-    <svg
-      viewBox="4 -3 92 106"
-      className={cn("size-8 shrink-0", className)}
-      role={title ? "img" : undefined}
-      aria-hidden={title ? undefined : true}
-      aria-label={title}
-    >
-      <defs>
-        <linearGradient id="wh-logo-gradient" gradientTransform="rotate(25)" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" style={{ stopColor: "var(--wh-logo-from, #050922)" }} />
-          <stop offset="100%" stopColor="#6EE6C7" />
-        </linearGradient>
-      </defs>
-      <path d={BOOK} fill="url(#wh-logo-gradient)" />
+    <svg viewBox="0 0 246 246" className={cn("size-8 shrink-0", className)} aria-hidden>
+      <rect width="246" height="246" rx="55" fill={c.bg} />
+      <g transform="translate(59 73)" fill={c.fg}>
+        {WORD_W.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
     </svg>
   );
 }

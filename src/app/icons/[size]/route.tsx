@@ -1,12 +1,16 @@
 import { ImageResponse } from "next/og";
-import { BOOK } from "@/components/brand/logo";
+import { ICON_COLORS, WORD_W } from "@/components/brand/logo";
 
-/** PNG ikony pro PWA a iOS generované ze stejného SVG symbolu jako logo. */
-const SIZES: Record<string, { size: number; maskable: boolean }> = {
-  "192": { size: 192, maskable: false },
-  "512": { size: 512, maskable: false },
-  "180": { size: 180, maskable: false },
-  maskable: { size: 512, maskable: true },
+/**
+ * PNG ikony pro plochu telefonu (PWA, iOS): písmeno W na tmavém pozadí
+ * (varianta A). iOS si rohy zaobluje sám, proto plné pozadí bez rohů;
+ * maskovatelná ikona má W menší, aby se vešlo do bezpečné zóny.
+ */
+const SIZES: Record<string, { size: number; rounded: boolean; scale: number }> = {
+  "192": { size: 192, rounded: true, scale: 1 },
+  "512": { size: 512, rounded: true, scale: 1 },
+  "180": { size: 180, rounded: false, scale: 1 },
+  maskable: { size: 512, rounded: false, scale: 0.8 },
 };
 
 export function generateStaticParams() {
@@ -17,9 +21,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/icons/[size]">) {
   const { size: key } = await ctx.params;
   const cfg = SIZES[key];
   if (!cfg) return new Response("Not found", { status: 404 });
-  const { size, maskable } = cfg;
-  // Maskovatelná ikona potřebuje bezpečnou zónu (~80 %) a plné pozadí
-  const inner = maskable ? size * 0.62 : size;
+  const { size, rounded, scale } = cfg;
+  const { bg, fg } = ICON_COLORS.dark;
+  // W (128 × 100) zabírá 52 % šířky ikony, u maskovatelné méně
+  const w = size * 0.52 * scale;
 
   return new ImageResponse(
     (
@@ -30,18 +35,14 @@ export async function GET(_req: Request, ctx: RouteContext<"/icons/[size]">) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: maskable ? "#EBF2F2" : "transparent",
+          background: bg,
+          borderRadius: rounded ? size * 0.225 : 0,
         }}
       >
-        <svg width={inner} height={inner} viewBox={maskable ? "4 -3 92 106" : "-22 -24 144 148"}>
-          {!maskable && <rect x="-22" y="-24" width="144" height="148" rx="34" fill="#EBF2F2" />}
-          <defs>
-            <linearGradient id="g" gradientTransform="rotate(25)" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#050922" />
-              <stop offset="100%" stopColor="#6EE6C7" />
-            </linearGradient>
-          </defs>
-          <path d={BOOK} fill="url(#g)" />
+        <svg width={w} height={(w * 100) / 128} viewBox="0 0 128 100">
+          {WORD_W.map((d) => (
+            <path key={d} d={d} fill={fg} />
+          ))}
         </svg>
       </div>
     ),

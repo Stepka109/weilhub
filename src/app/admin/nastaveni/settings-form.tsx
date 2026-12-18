@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/form-controls";
 import { Switch } from "@/components/ui/switch";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { AppIcon, Logo } from "@/components/brand/logo";
 import { saveSettings } from "@/lib/actions/admin/users";
 import { useAction } from "@/lib/use-action";
 import { FILE_TYPES } from "@/lib/files";
@@ -208,10 +208,8 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           />
           <CardBody className="flex flex-wrap items-center gap-6">
             <Logo />
-            <LogoMark className="size-14" />
-            <span className="grid size-14 place-items-center rounded-2xl bg-navy">
-              <LogoMark className="size-10" />
-            </span>
+            <AppIcon className="size-14" />
+            <AppIcon className="size-14" tone="light" />
           </CardBody>
         </Card>
         <Card>
