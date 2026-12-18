@@ -35,6 +35,19 @@ describe("dayHighlights – co se ten den děje", () => {
     expect(out[0]).toMatchObject({ kind: "changed", label: "Suplování", title: "4. hodina: ANG" });
   });
 
+  it("v den akce třídy nevypisuje odpadlé hodiny", () => {
+    const out = dayHighlights({
+      ...base,
+      lessons: [
+        L(1, "08:00", "08:45", "cancelled", "EKA"),
+        L(2, "08:50", "12:20", "event", "AKT", { name: "Akce třídy", lessonTo: 5 }),
+        L(6, "12:25", "13:10", "cancelled", "MAT"),
+        L(7, "13:15", "14:00", "changed", "DIP"),
+      ],
+    });
+    expect(out.map((h) => h.kind)).toEqual(["changed", "event"]);
+  });
+
   it("hodinu s dopisovaným testem neukazuje dvakrát", () => {
     const out = dayHighlights({ ...base, lessons: [L(6, "12:25", "13:10", "changed", "CHE")], makeupLessons: new Set([6]) });
     expect(out).toEqual([]);

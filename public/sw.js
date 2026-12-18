@@ -5,11 +5,12 @@
  * tak nemohou uniknout do cache zařízení. Offline se zobrazí jen
  * jednoduchá stránka s informací o chybějícím připojení.
  */
-const CACHE = "weilhub-static-v1";
+// v2: nová mezipaměť (stará mohla držet soubory jiné verze a staré ikony)
+const CACHE = "weilhub-static-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL, "/icon.svg"])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -21,11 +22,9 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/* Jen soubory s otiskem v názvu (nemění se). Ikony se berou ze sítě, aby se nová ikona projevila. */
 function isStaticAsset(url) {
-  return (
-    url.origin === self.location.origin &&
-    (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/icon.svg")
-  );
+  return url.origin === self.location.origin && url.pathname.startsWith("/_next/static/");
 }
 
 self.addEventListener("fetch", (event) => {
@@ -39,7 +38,8 @@ self.addEventListener("fetch", (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            // Ukládat jen opravdové styly/skripty, ne chybové nebo HTML odpovědi
+            if (res.ok && !(res.headers.get("content-type") || "").includes("text/html")) {
               const copy = res.clone();
               caches.open(CACHE).then((c) => c.put(req, copy));
             }

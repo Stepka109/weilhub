@@ -93,9 +93,12 @@ export function dayHighlights(input: HighlightInput): DayHighlight[] {
     });
   }
 
+  // Akce třídy v rozvrhu: odpadlé hodiny ten den jsou její důsledek, nevypisují se
+  const classEvent = ov?.kind === "event" || lessons.some((l) => l.status === "event");
   for (const l of lessons) {
     if (ended(l)) continue;
     if (l.status === "cancelled") {
+      if (classEvent) continue;
       out.push({
         key: `odpada-${l.lesson}-${l.group}`,
         kind: "cancelled",
