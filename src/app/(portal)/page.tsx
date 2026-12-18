@@ -35,6 +35,7 @@ import {
   formatDue,
   formatTime,
   greetingDate,
+  hasPassed,
   nowMinutes,
   schoolWeek,
   shiftDate,
@@ -47,6 +48,7 @@ import {
   noticeWhen,
 } from "@/components/portal/notice-meta";
 import { AssignmentDialog } from "@/components/portal/assignment-dialog";
+import { NextExamCard, NextTaskCard } from "@/components/portal/next-up";
 import { LessonCountdown } from "@/components/portal/lesson-countdown";
 import { getUpcomingSchoolDay } from "@/lib/data/timetable";
 import type { WidgetLesson } from "@/lib/widget";
@@ -124,6 +126,11 @@ export default async function DashboardPage() {
     getAssignments(user.id, { from: today, onlyOpen: true, group }),
   ]);
   const study = summarizeStudy(studySessions);
+  // Nejbližší test (bez těch, které už dnes proběhly) a nejbližší nesplněný úkol
+  const nowMin = nowMinutes();
+  const upcomingExams = exams.filter((e) => !hasPassed(e.exam_date, e.exam_time, today, nowMin));
+  const nextExam = upcomingExams[0] ?? null;
+  const nextTask = openAssignments[0] ?? null;
   // Známky: obnoví se po odeslání stránky (vlastní + pár dalších kvůli upozorněním)
   if (gradesOn) scheduleGradesSync(gradesLink?.active ? user.id : null);
   const myGrades = gradesLink?.active ? await getMyGrades(5) : null;
@@ -394,17 +401,31 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <p className="text-sm font-medium text-muted">
-            {greetingDate(today)}
-          </p>
-          <h1 className="mt-1 font-display text-[2rem] leading-tight font-bold text-ink">
-            Ahoj, {firstName}
-          </h1>
-          <LessonCountdown date={today} lessons={todayLessons} />
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-muted">
+              {greetingDate(today)}
+            </p>
+            <h1 className="mt-1 font-display text-[2rem] leading-tight font-bold text-ink">
+              Ahoj, {firstName}
+            </h1>
+            <LessonCountdown date={today} lessons={todayLessons} />
+          </div>
+          <div className="lg:hidden">
+            <DashboardEditor tiles={layout.tiles} cards={layout.cards} />
+          </div>
         </div>
-        <DashboardEditor tiles={layout.tiles} cards={layout.cards} />
+        <div className="flex items-end gap-3">
+          {/* Nejbližší test a úkol – hned u data, obojí jde otevřít */}
+          <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-2 lg:w-[36rem] lg:flex-none">
+            <NextExamCard exam={nextExam} today={today} more={upcomingExams.length - 1} />
+            <NextTaskCard task={nextTask} today={today} />
+          </div>
+          <div className="max-lg:hidden">
+            <DashboardEditor tiles={layout.tiles} cards={layout.cards} />
+          </div>
+        </div>
       </header>
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -694,3 +715,4 @@ function ExamCountdown({ date, today }: { date: string; today: string }) {
     </span>
   );
 }
+
