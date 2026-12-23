@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { AppRole, Profile } from "@/lib/types";
 import { SHARE_READONLY, shareActive } from "@/lib/share";
 import { BETA_DENIED, betaGateOn, canUseBeta } from "@/lib/beta";
+import { CLOSED_MESSAGE, closedFor } from "@/lib/closure";
 
 export interface SessionUser {
   id: string;
@@ -40,6 +41,7 @@ export async function requireUser(): Promise<SessionUser & { profile: Profile }>
   const user = await getSessionUser();
   if (!user) redirect("/prihlaseni");
   if (!user.profile || user.profile.status !== "approved") redirect("/cekani");
+  if (closedFor(user.profile)) redirect("/zavreno");
   // Testovací verze: jen admini a testeři (sdílený odkaz pro ukázku projde)
   if (betaGateOn() && !canUseBeta(user.profile) && !(await shareActive())) redirect("/jen-pro-testery");
   return user as SessionUser & { profile: Profile };
@@ -76,6 +78,7 @@ export async function getActionUser(minRole: "student" | "staff" | "admin" = "st
     return { error: "Váš účet zatím není schválený." };
   }
   if (betaGateOn() && !canUseBeta(user.profile)) return { error: BETA_DENIED };
+  if (closedFor(user.profile)) return { error: CLOSED_MESSAGE };
   if (minRole === "staff" && !isStaffRole(user.profile.role)) {
     return { error: "K této akci nemáte oprávnění." };
   }

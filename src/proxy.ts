@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabasePublicKey, supabaseUrl } from "@/lib/supabase/config";
 import { SHARE_COOKIE, shareTokenValid } from "@/lib/share-cookie";
-import { OPEN_COOKIE, isClosed, isOpenPath } from "@/lib/closure";
+import { OPEN_COOKIE, isClosed, isOpenPath, openCookieValid } from "@/lib/closure";
 import {
   BETA_CHECK_COOKIE,
   BETA_COOKIE,
@@ -40,12 +40,8 @@ export async function proxy(request: NextRequest) {
   // Statické soubory sem chodí jen kvůli testovací verzi
   if (isAssetPath(request.nextUrl.pathname)) return NextResponse.next();
 
-  // Vánoční zavření: místo aplikace obrazovka s přáním (správci mohou pokračovat)
-  if (isClosed() && !request.cookies.has(OPEN_COOKIE) && !isOpenPath(request.nextUrl.pathname)) {
-    return NextResponse.rewrite(new URL("/zavreno", request.url));
-  }
-
   if (!isSupabaseConfigured()) {
+    if (isClosed() && !isOpenPath(request.nextUrl.pathname)) return NextResponse.rewrite(new URL("/zavreno", request.url));
     return NextResponse.next({ request });
   }
 
@@ -84,6 +80,13 @@ export async function proxy(request: NextRequest) {
       for (const c of response.cookies.getAll()) rewritten.cookies.set(c);
       return rewritten;
     }
+  }
+
+  // Vánoční zavření: místo aplikace obrazovka s přáním (správce pokračuje tlačítkem)
+  if (isClosed() && !isOpenPath(pathname) && !(await openCookieValid(request.cookies.get(OPEN_COOKIE)?.value, userId))) {
+    const closed = NextResponse.rewrite(new URL("/zavreno", request.url));
+    for (const c of response.cookies.getAll()) closed.cookies.set(c);
+    return closed;
   }
 
   const shared = !isLoggedIn && shareTokenValid(request.cookies.get(SHARE_COOKIE)?.value);

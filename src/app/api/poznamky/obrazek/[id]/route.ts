@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { CLOSED_MESSAGE, closedFor } from "@/lib/closure";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,6 +14,7 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/poznamk
   const user = await getSessionUser();
   if (!user) return new NextResponse("Pro zobrazení se přihlaste.", { status: 401 });
   if (user.profile?.status !== "approved") return new NextResponse("Účet není schválený.", { status: 403 });
+  if (closedFor(user.profile)) return new NextResponse(CLOSED_MESSAGE, { status: 403 });
 
   const supabase = await createClient();
   const { data: img } = await supabase.from("note_images").select("storage_path").eq("id", id).maybeSingle();

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { CLOSED_MESSAGE, closedFor } from "@/lib/closure";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/dates";
 import { makeSnippet } from "@/lib/utils";
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
   if (!user?.profile || user.profile.status !== "approved") {
     return NextResponse.json({ error: "Nepřihlášen" }, { status: 401 });
   }
+  if (closedFor(user.profile)) return NextResponse.json({ error: CLOSED_MESSAGE }, { status: 403 });
   const q = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 100);
   if (q.length < 2) return NextResponse.json({ groups: [] });
 

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { CLOSED_MESSAGE, closedFor } from "@/lib/closure";
 import { createClient } from "@/lib/supabase/server";
 import { MATERIALS_BUCKET } from "@/lib/supabase/config";
 import { fileTypeOf, sanitizeFileName } from "@/lib/files";
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/soubory/
   const user = await getSessionUser();
   if (!user) return new NextResponse("Pro stažení se přihlaste.", { status: 401 });
   if (user.profile?.status !== "approved") return new NextResponse("Účet není schválený.", { status: 403 });
+  if (closedFor(user.profile)) return new NextResponse(CLOSED_MESSAGE, { status: 403 });
 
   const supabase = await createClient();
   const [material, assignment] = await Promise.all([
