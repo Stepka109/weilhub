@@ -1,5 +1,6 @@
 "use server";
 
+import { OPEN_COOKIE } from "@/lib/closure";
 import { BETA_CHECK_COOKIE, BETA_COOKIE } from "@/lib/beta-route";
 import { cookies, headers } from "next/headers";
 import { SHARE_COOKIE } from "@/lib/share-cookie";
@@ -123,6 +124,7 @@ export async function signOut() {
   // Testovací verze: příští přihlášení se ověří znovu (může jít o jiný účet)
   store.delete(BETA_COOKIE);
   store.delete(BETA_CHECK_COOKIE);
+  store.delete(OPEN_COOKIE);
   if (store.get(SHARE_COOKIE)) {
     store.delete(SHARE_COOKIE);
     redirect("/prihlaseni");

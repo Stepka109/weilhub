@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabasePublicKey, supabaseUrl } from "@/lib/supabase/config";
 import { SHARE_COOKIE, shareTokenValid } from "@/lib/share-cookie";
+import { OPEN_COOKIE, isClosed, isOpenPath } from "@/lib/closure";
 import {
   BETA_CHECK_COOKIE,
   BETA_COOKIE,
@@ -38,6 +39,11 @@ export async function proxy(request: NextRequest) {
   }
   // Statické soubory sem chodí jen kvůli testovací verzi
   if (isAssetPath(request.nextUrl.pathname)) return NextResponse.next();
+
+  // Vánoční zavření: místo aplikace obrazovka s přáním (správci mohou pokračovat)
+  if (isClosed() && !request.cookies.has(OPEN_COOKIE) && !isOpenPath(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL("/zavreno", request.url));
+  }
 
   if (!isSupabaseConfigured()) {
     return NextResponse.next({ request });
