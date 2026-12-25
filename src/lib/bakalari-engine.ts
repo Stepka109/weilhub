@@ -580,12 +580,16 @@ async function applyWeekData(db: SupabaseClient, ctx: Context, weekData: WeekDat
   }
 
   const lead = groups[0] ? weekData[groups[0]] : undefined;
-  await db.from("bakalari_weeks").upsert(
-    mondays.map((m) => {
-      const letter = lead?.get(m)?.cycle ?? null;
-      return { week_start: m, synced_at: new Date().toISOString(), cycle_week: letter && LETTER.test(letter) ? letter : null };
-    }),
-  );
+  // Týden bez písmena (prázdniny) nepřepisuje písmeno, které už je uložené
+  const now = new Date().toISOString();
+  const rows = mondays.map((m) => {
+    const letter = lead?.get(m)?.cycle ?? null;
+    return { week_start: m, synced_at: now, cycle_week: letter && LETTER.test(letter) ? letter : null };
+  });
+  const withLetter = rows.filter((r) => r.cycle_week);
+  const without = rows.filter((r) => !r.cycle_week).map(({ week_start, synced_at }) => ({ week_start, synced_at }));
+  if (withLetter.length) await db.from("bakalari_weeks").upsert(withLetter);
+  if (without.length) await db.from("bakalari_weeks").upsert(without);
   return { total: overrides.length, days, changed: ov.changed };
 }
 
