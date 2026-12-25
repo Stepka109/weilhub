@@ -52,7 +52,7 @@ export async function getTimetableWeek(
 ): Promise<TimetablePageData> {
   const supabase = await createClient();
   const friday = shiftDate(monday, 4);
-  const [settingsRes, periods, slots, overrides, dayOverrides, events, variants] = await Promise.all([
+  const [settingsRes, periods, slots, overrides, dayOverrides, events, variants, bakWeek] = await Promise.all([
     supabase
       .from("app_settings")
       .select("timetable_cycle, timetable_reference_monday, timetable_reference_week, timetable_visible_from, timetable_visible_to")
@@ -68,6 +68,7 @@ export async function getTimetableWeek(
       .lte("start_date", friday)
       .gte("end_date", monday),
     loadVariants(supabase, monday, friday),
+    supabase.from("bakalari_weeks").select("cycle_week").eq("week_start", monday).maybeSingle(),
   ]);
   if (periods.error) throw periods.error;
   if (slots.error) throw slots.error;
@@ -77,6 +78,7 @@ export async function getTimetableWeek(
     cycle: s?.timetable_cycle ?? ["A", "E", "B", "F"],
     referenceMonday: s?.timetable_reference_monday ?? "2026-09-14",
     referenceWeek: s?.timetable_reference_week ?? "B",
+    weekLetters: bakWeek.data?.cycle_week ? { [monday]: bakWeek.data.cycle_week } : undefined,
     visibleFrom: s?.timetable_visible_from ?? "2026-09-01",
     visibleTo: s?.timetable_visible_to ?? "2027-06-30",
   };

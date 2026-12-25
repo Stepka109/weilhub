@@ -461,7 +461,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
  * Střídání týdnů podle Bakalářů: písmena týdnů ze stálého rozvrhu, pořadí
  * a výchozí týden podle aktuálních týdnů (jsou-li všechny různé).
  */
-function cycleFromBakalari(config: CycleConfig, bakCycles: string[], weekLetters: (string | null)[], weeks: string[]): CycleConfig {
+export function cycleFromBakalari(config: CycleConfig, bakCycles: string[], weekLetters: (string | null)[], weeks: string[]): CycleConfig {
   if (!bakCycles.length || !bakCycles.every((l) => LETTER.test(l))) return config;
   const known = weekLetters.filter((l): l is string => !!l);
   let next: CycleConfig = { ...config };
@@ -469,9 +469,10 @@ function cycleFromBakalari(config: CycleConfig, bakCycles: string[], weekLetters
     return { cycle: known.slice(0, bakCycles.length), referenceMonday: weeks[0], referenceWeek: known[0] };
   }
   if (!sameSet(bakCycles, config.cycle)) next = { ...next, cycle: bakCycles, referenceWeek: bakCycles.includes(config.referenceWeek) ? config.referenceWeek : bakCycles[0] };
-  const current = weekLetters[0];
-  if (current && next.cycle.includes(current) && cycleWeekFor(weeks[0], next) !== current) {
-    next = { ...next, referenceMonday: weeks[0], referenceWeek: current };
+  // Výchozí týden podle prvního týdne s písmenem (o prázdninách písmeno chybí)
+  const first = weekLetters.findIndex((l) => !!l && next.cycle.includes(l));
+  if (first >= 0 && cycleWeekFor(weeks[first], next) !== weekLetters[first]) {
+    next = { ...next, referenceMonday: weeks[first], referenceWeek: weekLetters[first]! };
   }
   return next;
 }

@@ -74,6 +74,8 @@ export interface CycleConfig {
   cycle: string[];
   referenceMonday: string;
   referenceWeek: string;
+  /** Písmena týdnů známá z Bakalářů (pondělí → písmeno); mají přednost před výpočtem. */
+  weekLetters?: Record<string, string>;
 }
 
 export interface Cell {
@@ -132,6 +134,8 @@ export interface TimetableWeek {
 export function cycleWeekFor(monday: string, cfg: CycleConfig): string {
   const n = cfg.cycle.length;
   if (!n) return "";
+  const known = cfg.weekLetters?.[monday];
+  if (known && cfg.cycle.includes(known)) return known;
   const ref = Math.max(0, cfg.cycle.indexOf(cfg.referenceWeek));
   const diff = Math.round(differenceInCalendarDays(dateOnly(monday), dateOnly(cfg.referenceMonday)) / 7);
   return cfg.cycle[(((ref + diff) % n) + n) % n];
